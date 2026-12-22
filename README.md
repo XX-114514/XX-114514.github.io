@@ -18,7 +18,8 @@ The language switch links between English and Chinese.
 - blog/ and zh/blog/ — document introduction and reading pages
 - files/ — original PDFs and downloadable academic files
 - assets/pdf-reader.js and assets/pdfjs/ — self-hosted PDF reader and PDF.js runtime
-- styles.css — shared layout, responsive design, and effects
+- styles.css — shared layout, responsive design, and effects; the `:root` block at the top holds every colour and the type scale, so change them there
+- assets/share-en.png and assets/share-zh.png — link-preview images
 - app.js — language handling, reveal/count animations, interactive canvas, and card tilt
 - output/playwright/ — browser-validation screenshots (not included in the delivery archive)
 
