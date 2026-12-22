@@ -587,106 +587,200 @@
 
 
 (() => {
-  const atlasCanvases = document.querySelectorAll("[data-atlas-preview] canvas");
-  if (!atlasCanvases.length) return;
+  // Homepage atlas: 32,000 real cells from files/umap/atlas_points.csv, packed as int16 xyz + uint8 subtype.
+  const containers = document.querySelectorAll("[data-atlas-preview]");
+  if (!containers.length) return;
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const palettes = [
-    [149, 229, 193],
-    [255, 107, 87],
-    [241, 239, 231],
-    [129, 156, 255],
-    [246, 198, 96],
-  ];
-  const clusters = [
-    [0.24, 0.28, 0.11, 0.1, 85, 0],
-    [0.69, 0.37, 0.14, 0.12, 74, 1],
-    [0.57, 0.71, 0.12, 0.09, 66, 2],
-    [0.34, 0.61, 0.1, 0.13, 58, 3],
-    [0.82, 0.72, 0.07, 0.08, 42, 4],
-  ];
+  const isZh = document.documentElement.lang.toLowerCase().startsWith("zh");
+  const names = isZh
+    ? { T_NK: "T / NK", B: "B 细胞", Plasma: "浆细胞", MonoMac: "单核 / 巨噬", DC: "树突状", Gran: "粒细胞 / 肥大", FibMural: "成纤维 / 壁细胞", EC: "内皮" }
+    : { T_NK: "T / NK", B: "B cell", Plasma: "Plasma", MonoMac: "Mono / Mac", DC: "Dendritic", Gran: "Granulocyte / Mast", FibMural: "Fibroblast / Mural", EC: "Endothelial" };
 
-  let seed = 114514;
-  const random = () => {
-    seed = (seed * 1664525 + 1013904223) % 4294967296;
-    return seed / 4294967296;
-  };
-  const gaussian = () => {
-    const first = Math.max(random(), 0.0001);
-    return Math.sqrt(-2 * Math.log(first)) * Math.cos(2 * Math.PI * random());
-  };
+  const VERTEX = `
+    attribute vec3 position; attribute vec3 color;
+    uniform vec2 angles; uniform vec2 fit; uniform float size; uniform float lift;
+    varying vec4 tint;
+    void main() {
+      float ca = cos(angles.x), sa = sin(angles.x), ce = cos(angles.y), se = sin(angles.y);
+      vec2 p = vec2(ca * position.x - sa * position.y, sa * position.x + ca * position.y);
+      float depth = p.y * ce - position.z * se;
+      float zoom = 1.0 / (1.0 + depth * 0.22);
+      gl_Position = vec4(p.x * fit.x * zoom, (position.z * ce + p.y * se) * fit.y * zoom + lift, depth * 0.4, 1.0);
+      gl_PointSize = size * zoom;
+      tint = vec4(color, 0.8 - depth * 0.22);
+    }`;
+  const FRAGMENT = `
+    precision mediump float; varying vec4 tint;
+    void main() {
+      if (length(gl_PointCoord - 0.5) > 0.5) discard;
+      gl_FragColor = vec4(tint.rgb * tint.a, tint.a);
+    }`;
 
-  const points = clusters.flatMap(([cx, cy, sx, sy, count, color]) =>
-    Array.from({ length: count }, () => ({
-      x: cx + gaussian() * sx,
-      y: cy + gaussian() * sy,
-      radius: 0.8 + random() * 1.9,
-      alpha: 0.28 + random() * 0.58,
-      color,
-      phase: random() * Math.PI * 2,
-    }))
-  );
+  const start = async (container) => {
+    const canvas = container.querySelector("canvas");
+    const base = container.dataset.atlasPreview;
+    const gl = canvas.getContext("webgl", { alpha: true, antialias: false });
+    if (!gl) throw new Error("WebGL unavailable");
 
-  atlasCanvases.forEach((canvas) => {
-    const context = canvas.getContext("2d");
-    const container = canvas.parentElement;
-    let width = 0;
-    let height = 0;
-    let frame = 0;
-    let pointerX = 0;
-    let pointerY = 0;
-    let visible = true;
+    const [meta, buffer] = await Promise.all([
+      fetch(`${base}.json`).then((response) => response.ok ? response.json() : Promise.reject(new Error("atlas metadata"))),
+      fetch(`${base}.bin`).then((response) => response.ok ? response.arrayBuffer() : Promise.reject(new Error("atlas points"))),
+    ]);
+    const count = meta.count;
+    const positions = new Int16Array(buffer, 0, count * 3);
+    const subtypes = new Uint8Array(buffer, count * 6, count);
+    const palette = meta.colors.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)));
+    const colors = new Uint8Array(count * 3);
+    subtypes.forEach((subtype, index) => colors.set(palette[subtype], index * 3));
 
-    const resize = () => {
-      const rect = container.getBoundingClientRect();
-      const scale = Math.min(window.devicePixelRatio || 1, 2);
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-      context.setTransform(scale, 0, 0, scale, 0, 0);
-      draw(performance.now());
-    };
+    const program = gl.createProgram();
+    [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]].forEach(([type, source]) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    });
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("atlas shader");
+    gl.useProgram(program);
+    [["position", positions, gl.SHORT], ["color", colors, gl.UNSIGNED_BYTE]].forEach(([name, data, type]) => {
+      const location = gl.getAttribLocation(program, name);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location, 3, type, true, 0, 0);
+    });
+    const uniforms = Object.fromEntries(["angles", "fit", "size", "lift"].map((name) => [name, gl.getUniformLocation(program, name)]));
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    const draw = (time) => {
-      context.clearRect(0, 0, width, height);
-      points.forEach((point) => {
-        const color = palettes[point.color];
-        const drift = reducedMotion ? 0 : Math.sin(time * 0.00045 + point.phase) * 2.2;
-        const x = point.x * width + drift + pointerX * (point.color + 1) * 0.16;
-        const y = point.y * height + Math.cos(time * 0.0004 + point.phase) * 1.6 + pointerY * (point.color + 1) * 0.12;
-        context.beginPath();
-        context.arc(x, y, point.radius, 0, Math.PI * 2);
-        context.fillStyle = "rgba(" + color.join(",") + "," + point.alpha + ")";
-        context.fill();
-      });
-      if (!reducedMotion && visible && !document.hidden) {
-        frame = window.requestAnimationFrame(draw);
-      }
-    };
-
-    container.addEventListener("pointermove", (event) => {
-      const rect = container.getBoundingClientRect();
-      pointerX = (event.clientX - rect.left) / rect.width - 0.5;
-      pointerY = (event.clientY - rect.top) / rect.height - 0.5;
-    }, { passive: true });
-    container.addEventListener("pointerleave", () => {
-      pointerX = 0;
-      pointerY = 0;
+    // Anchors are ordered by population size, so larger groups keep their label on overlap.
+    const labels = meta.anchors.map(([key, ...anchor]) => {
+      const element = document.createElement("div");
+      element.className = "atlas-label";
+      element.textContent = names[key] || key;
+      container.append(element);
+      return { element, anchor, width: 0, height: 0 };
     });
 
-    const observer = new IntersectionObserver(([entry]) => {
-      const nextVisible = Boolean(entry?.isIntersecting);
-      if (nextVisible === visible) return;
-      visible = nextVisible;
-      window.cancelAnimationFrame(frame);
-      if (visible && !reducedMotion && !document.hidden) {
-        frame = window.requestAnimationFrame(draw);
-      }
-    }, { rootMargin: "100px" });
-    observer.observe(container);
+    let azimuth = 0.7;
+    let elevation = 0.42;
+    let width = 1;
+    let height = 1;
+    let fit = [1, 1];
+    let lift = 0;
+    let visible = true;
+    let dragging = null;
+    let frame = 0;
+    let previous = 0;
 
-    new ResizeObserver(resize).observe(container);
-    resize();
-  });
+    const placeLabels = () => {
+      const [ca, sa, ce, se] = [Math.cos(azimuth), Math.sin(azimuth), Math.cos(elevation), Math.sin(elevation)];
+      const placed = [];
+      labels
+        .map((label) => {
+          const [x, y, z] = label.anchor;
+          const px = ca * x - sa * y;
+          const py = sa * x + ca * y;
+          const depth = py * ce - z * se;
+          const zoom = 1 / (1 + depth * 0.22);
+          return {
+            label,
+            left: (px * fit[0] * zoom + 1) * width / 2 - label.width / 2,
+            top: (1 - lift - (z * ce + py * se) * fit[1] * zoom) * height / 2 - label.height / 2,
+          };
+        })
+        .forEach((item) => {
+          const { label } = item;
+          const left = Math.min(Math.max(item.left, 22), width - label.width - 22);
+          const top = Math.min(Math.max(item.top, 22), height - label.height - 60);
+          const overlaps = placed.some((other) =>
+            left < other.left + other.width + 5 && left + label.width + 5 > other.left &&
+            top < other.top + other.height + 5 && top + label.height + 5 > other.top);
+          label.element.style.transform = `translate(${left}px, ${top}px)`;
+          label.element.style.opacity = overlaps ? "0" : "1";
+          if (!overlaps) placed.push({ left, top, width: label.width, height: label.height });
+        });
+    };
+
+    const draw = () => {
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(uniforms.angles, azimuth, elevation);
+      gl.uniform2f(uniforms.fit, fit[0], fit[1]);
+      gl.uniform1f(uniforms.lift, lift);
+      gl.uniform1f(uniforms.size, 1.9 * canvas.width / width);
+      gl.drawArrays(gl.POINTS, 0, count);
+      placeLabels();
+    };
+
+    const spinning = () => !reducedMotion && visible && !document.hidden && !dragging;
+    const tick = (time) => {
+      if (!spinning()) return;
+      azimuth += Math.min(60, time - previous) * 0.00012;
+      previous = time;
+      draw();
+      frame = window.requestAnimationFrame(tick);
+    };
+    const sync = () => {
+      window.cancelAnimationFrame(frame);
+      previous = performance.now();
+      if (spinning()) frame = window.requestAnimationFrame(tick);
+    };
+
+    new ResizeObserver(() => {
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(1, container.clientWidth);
+      height = Math.max(1, container.clientHeight);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      const span = Math.min(width, height - 60) * 0.7;
+      lift = 60 / height; // keeps the points clear of the caption
+      fit = [span / width, span / height];
+      labels.forEach((label) => {
+        label.width = label.element.offsetWidth;
+        label.height = label.element.offsetHeight;
+      });
+      draw();
+    }).observe(container);
+
+    container.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      container.setPointerCapture(event.pointerId);
+    });
+    container.addEventListener("pointermove", (event) => {
+      if (dragging?.id !== event.pointerId) return;
+      azimuth += (event.clientX - dragging.x) * 0.008;
+      if (event.pointerType === "mouse") {
+        elevation = Math.min(1.3, Math.max(-1.3, elevation + (event.clientY - dragging.y) * 0.006));
+      }
+      dragging.x = event.clientX;
+      dragging.y = event.clientY;
+      draw();
+    });
+    ["pointerup", "pointercancel"].forEach((type) => container.addEventListener(type, () => {
+      dragging = null;
+      sync();
+    }));
+    canvas.addEventListener("webglcontextlost", () => { visible = false; sync(); });
+    document.addEventListener("visibilitychange", sync);
+    new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+      sync();
+    }).observe(container);
+
+    container.classList.add("is-ready");
+    sync();
+  };
+
+  // Points are fetched only when the card is close to the viewport.
+  const loader = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    loader.unobserve(entry.target);
+    start(entry.target).catch(() => entry.target.classList.add("is-unavailable"));
+  }), { rootMargin: "400px" });
+  containers.forEach((container) => loader.observe(container));
 })();

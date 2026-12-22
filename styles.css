@@ -2948,10 +2948,14 @@ body.game-page .field-card p { color: rgba(241, 239, 231, 0.72); }
   backdrop-filter: blur(8px);
 }
 
-.atlas-label-a { top: 21%; left: 18%; }
-.atlas-label-b { top: 43%; right: 13%; }
-.atlas-label-c { right: 34%; bottom: 18%; }
-.atlas-label-d { left: 30%; bottom: 31%; }
+.atlas-preview { cursor: grab; touch-action: pan-y; user-select: none; }
+.atlas-preview:active { cursor: grabbing; }
+.atlas-preview canvas { opacity: 0; transition: opacity 700ms ease; }
+.atlas-preview.is-ready canvas { opacity: 1; }
+.atlas-preview .atlas-label { top: 0; left: 0; color: rgba(241, 239, 231, 0.86); font-size: 0.6rem; white-space: nowrap; pointer-events: none; transition: opacity 260ms ease; }
+.atlas-fallback { display: none; position: absolute; z-index: 3; inset: 0; margin: auto; width: min(22rem, 80%); height: fit-content; color: rgba(241, 239, 231, 0.7); text-align: center; }
+.atlas-preview.is-unavailable .atlas-fallback { display: block; }
+.visual-label { z-index: 4; pointer-events: none; }
 
 
 /* Chinese hero typography tuning */
