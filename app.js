@@ -373,7 +373,7 @@
   }, { passive: true });
   document.documentElement.addEventListener("mouseleave", () => cursor.classList.remove("is-active"));
 
-  document.querySelectorAll(".research-card, .proof-card").forEach((card) => {
+  document.querySelectorAll(".research-card").forEach((card) => {
     card.addEventListener("pointermove", (event) => {
       const rect = card.getBoundingClientRect();
       const px = (event.clientX - rect.left) / rect.width;
