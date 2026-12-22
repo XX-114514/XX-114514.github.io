@@ -38,7 +38,6 @@
 
   <main class="landing-main">
     <section class="landing-hero" aria-labelledby="landing-title">
-      <canvas id="cell-field" aria-hidden="true"></canvas>
       <div class="hero-noise" aria-hidden="true"></div>
       <div class="landing-hero-inner">
         <div class="hero-coordinate"><span>Sichuan University / WEHI, Melbourne</span><span>Biotechnology · 2026</span></div>
@@ -51,15 +50,20 @@
             <a class="landing-btn" href="./cv.html">View academic CV <span aria-hidden="true">↗</span></a>
           </div>
         </div>
+        <figure class="hero-atlas">
+          <div class="atlas-preview" data-atlas-preview="./files/umap/atlas_points" role="img" aria-label="Rotating 3D UMAP of 32,000 immune and stromal cells, coloured by subtype">
+            <canvas aria-hidden="true"></canvas>
+            <p class="atlas-fallback">The 3D atlas could not load here. Use the link to open the full version.</p>
+          </div>
+          <figcaption><span>32,000 real cells · drag to rotate</span><a href="./outputs.html#pan-cancer-umap">Open the full atlas <span aria-hidden="true">↗</span></a></figcaption>
+        </figure>
         <div class="hero-data" aria-label="Research scope">
           <div><strong data-count="4.7" data-decimals="1" data-suffix="M">4.7M</strong><span>single cells integrated</span></div>
           <div><strong data-count="30" data-suffix="+">30+</strong><span>cancer types mapped</span></div>
           <div><strong data-count="2" data-suffix="×">2×</strong><span>national scholarship</span></div>
           <div><strong data-count="3.89" data-decimals="2">3.89</strong><span>GPA / 4.0</span></div>
         </div>
-        <div class="hero-observation" aria-hidden="true"><span class="observation-dot"></span><p>2026</p></div>
       </div>
-      <a class="hero-scroll" href="#work" aria-label="Scroll to selected projects"><span></span>Scroll to projects</a>
     </section>
 
     <div class="impact-marquee" aria-label="Research highlights">
@@ -76,12 +80,23 @@
       </div>
       <div class="research-grid">
         <article class="research-feature reveal">
-          <div class="research-visual umap-mini">
-            <div class="atlas-preview" data-atlas-preview="./files/umap/atlas_points" role="img" aria-label="Rotating 3D UMAP of 32,000 immune and stromal cells, coloured by subtype">
-              <canvas aria-hidden="true"></canvas>
-              <p class="atlas-fallback">The 3D preview could not load here. Use the link to open the full atlas.</p>
+          <div class="research-visual lineage-visual">
+            <div class="lineage-chart">
+              <h4>Annotated cells by lineage</h4>
+              <ul>
+                <li style="--share: 1.000; --tone: #1E8A83"><span>CD8 T</span><i aria-hidden="true"></i><b>563,486</b></li>
+                <li style="--share: 0.879; --tone: #4F9A52"><span>CD4 T</span><i aria-hidden="true"></i><b>495,063</b></li>
+                <li style="--share: 0.771; --tone: #E0892E"><span>Monocyte / macrophage</span><i aria-hidden="true"></i><b>434,655</b></li>
+                <li style="--share: 0.361; --tone: #9A7149"><span>Fibroblast / mural</span><i aria-hidden="true"></i><b>203,289</b></li>
+                <li style="--share: 0.348; --tone: #3F6FB0"><span>B cell</span><i aria-hidden="true"></i><b>195,979</b></li>
+                <li style="--share: 0.216; --tone: #B0518C"><span>NK / ILC</span><i aria-hidden="true"></i><b>121,603</b></li>
+                <li style="--share: 0.210; --tone: #6B5BB0"><span>Plasma cell</span><i aria-hidden="true"></i><b>118,568</b></li>
+                <li style="--share: 0.192; --tone: #C83A47"><span>Endothelial</span><i aria-hidden="true"></i><b>108,133</b></li>
+                <li style="--share: 0.143; --tone: #E8B84A"><span>Granulocyte / mast</span><i aria-hidden="true"></i><b>80,719</b></li>
+                <li style="--share: 0.095; --tone: #B4541A"><span>Dendritic</span><i aria-hidden="true"></i><b>53,800</b></li>
+              </ul>
+              <p>2,375,295 immune and stromal cells in total. Counts reflect what the atlas contains, not tissue abundance.</p>
             </div>
-            <div class="visual-label"><span>3D UMAP</span> 32,000 cells · drag to rotate</div>
           </div>
           <div class="research-copy">
             <p class="research-number">01 / COMPUTATIONAL ONCOLOGY</p>

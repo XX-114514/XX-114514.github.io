@@ -302,201 +302,6 @@
     });
     header.append(languageLink);
   }
-
-  const canvas = document.querySelector("#cell-field");
-  if (!(canvas instanceof HTMLCanvasElement)) {
-    return;
-  }
-
-  const context = canvas.getContext("2d", { alpha: true });
-  if (!context) {
-    return;
-  }
-
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const pointer = { x: -1000, y: -1000, active: false };
-  const hero = canvas.closest(".landing-hero");
-  let canvasVisible = true;
-  let width = 0;
-  let height = 0;
-  let scale = 1;
-  let nodes = [];
-  let animationFrame = 0;
-  let lastFrame = 0;
-
-  const createNodes = () => {
-    const count = Math.min(72, Math.max(28, Math.round((width * height) / 18000)));
-    nodes = Array.from({ length: count }, (_, index) => {
-      const major = index < 4;
-      const positions = [
-        [0.73, 0.43, 58, "coral"],
-        [0.86, 0.27, 31, "mint"],
-        [0.63, 0.72, 24, "ivory"],
-        [0.91, 0.68, 20, "coral"]
-      ];
-      const preset = positions[index];
-      return {
-        x: major ? width * preset[0] : Math.random() * width,
-        y: major ? height * preset[1] : Math.random() * height,
-        homeX: major ? width * preset[0] : null,
-        homeY: major ? height * preset[1] : null,
-        vx: (Math.random() - 0.5) * (major ? 0.08 : 0.22),
-        vy: (Math.random() - 0.5) * (major ? 0.08 : 0.22),
-        radius: major ? preset[2] : 1.2 + Math.random() * 3.2,
-        tone: major ? preset[3] : (Math.random() > 0.78 ? "coral" : Math.random() > 0.35 ? "mint" : "ivory"),
-        phase: Math.random() * Math.PI * 2,
-        major
-      };
-    });
-  };
-
-  const resize = () => {
-    const rect = canvas.getBoundingClientRect();
-    scale = Math.min(window.devicePixelRatio || 1, 2);
-    width = Math.max(1, rect.width);
-    height = Math.max(1, rect.height);
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    context.setTransform(scale, 0, 0, scale, 0, 0);
-    createNodes();
-  };
-
-  const nodeColor = (tone, alpha) => {
-    if (tone === "coral") return `rgba(255, 107, 87, ${alpha})`;
-    if (tone === "mint") return `rgba(149, 229, 193, ${alpha})`;
-    return `rgba(241, 239, 231, ${alpha})`;
-  };
-
-  const drawCell = (node, time) => {
-    const pulse = Math.sin(time * 0.001 + node.phase) * 0.06 + 1;
-    const radius = node.radius * pulse;
-
-    if (node.major) {
-      context.beginPath();
-      context.arc(node.x, node.y, radius * 1.38, 0, Math.PI * 2);
-      context.strokeStyle = nodeColor(node.tone, 0.11);
-      context.lineWidth = 1;
-      context.stroke();
-
-      context.beginPath();
-      context.arc(node.x, node.y, radius, 0, Math.PI * 2);
-      context.fillStyle = nodeColor(node.tone, 0.07);
-      context.fill();
-      context.strokeStyle = nodeColor(node.tone, 0.46);
-      context.stroke();
-
-      context.beginPath();
-      context.arc(node.x - radius * 0.13, node.y + radius * 0.08, radius * 0.34, 0, Math.PI * 2);
-      context.fillStyle = nodeColor(node.tone, 0.3);
-      context.fill();
-
-      for (let index = 0; index < 8; index += 1) {
-        const angle = node.phase + index * (Math.PI / 4) + time * 0.00005;
-        context.beginPath();
-        context.arc(
-          node.x + Math.cos(angle) * radius * 0.64,
-          node.y + Math.sin(angle) * radius * 0.64,
-          Math.max(1, radius * 0.045),
-          0,
-          Math.PI * 2
-        );
-        context.fillStyle = nodeColor(node.tone, 0.48);
-        context.fill();
-      }
-      return;
-    }
-
-    context.beginPath();
-    context.arc(node.x, node.y, radius, 0, Math.PI * 2);
-    context.fillStyle = nodeColor(node.tone, node.tone === "ivory" ? 0.34 : 0.58);
-    context.fill();
-  };
-
-  const render = (time = 0) => {
-    const delta = Math.min(2, Math.max(0.4, (time - lastFrame) / 16.67 || 1));
-    lastFrame = time;
-    context.clearRect(0, 0, width, height);
-
-    const connectionDistance = width < 700 ? 92 : 132;
-    for (let first = 0; first < nodes.length; first += 1) {
-      for (let second = first + 1; second < nodes.length; second += 1) {
-        const a = nodes[first];
-        const b = nodes[second];
-        const dx = a.x - b.x;
-        const dy = a.y - b.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance > connectionDistance) continue;
-        context.beginPath();
-        context.moveTo(a.x, a.y);
-        context.lineTo(b.x, b.y);
-        context.strokeStyle = `rgba(149, 229, 193, ${(1 - distance / connectionDistance) * 0.16})`;
-        context.lineWidth = 0.7;
-        context.stroke();
-      }
-    }
-
-    nodes.forEach((node) => {
-      if (!reducedMotion) {
-        if (node.major) {
-          node.vx += (node.homeX - node.x) * 0.000015;
-          node.vy += (node.homeY - node.y) * 0.000015;
-        }
-        if (pointer.active) {
-          const dx = node.x - pointer.x;
-          const dy = node.y - pointer.y;
-          const distance = Math.max(30, Math.hypot(dx, dy));
-          if (distance < 180) {
-            const force = (1 - distance / 180) * (node.major ? 0.012 : 0.045);
-            node.vx += (dx / distance) * force;
-            node.vy += (dy / distance) * force;
-          }
-        }
-        node.vx *= 0.995;
-        node.vy *= 0.995;
-        node.x += node.vx * delta;
-        node.y += node.vy * delta;
-        if (node.x < -70) node.x = width + 70;
-        if (node.x > width + 70) node.x = -70;
-        if (node.y < -70) node.y = height + 70;
-        if (node.y > height + 70) node.y = -70;
-      }
-      drawCell(node, time);
-    });
-
-    if (!reducedMotion && canvasVisible && !document.hidden) {
-      animationFrame = window.requestAnimationFrame(render);
-    }
-  };
-
-  hero?.addEventListener("pointermove", (event) => {
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = event.clientX - rect.left;
-    pointer.y = event.clientY - rect.top;
-    pointer.active = true;
-  });
-  hero?.addEventListener("pointerleave", () => { pointer.active = false; });
-  window.addEventListener("resize", resize, { passive: true });
-
-  const syncAnimation = () => {
-    window.cancelAnimationFrame(animationFrame);
-    if (!reducedMotion && canvasVisible && !document.hidden) {
-      lastFrame = performance.now();
-      animationFrame = window.requestAnimationFrame(render);
-    }
-  };
-
-  const canvasObserver = new IntersectionObserver(([entry]) => {
-    const nextVisible = Boolean(entry?.isIntersecting);
-    if (nextVisible === canvasVisible) return;
-    canvasVisible = nextVisible;
-    syncAnimation();
-  }, { rootMargin: "120px" });
-  canvasObserver.observe(canvas);
-
-  document.addEventListener("visibilitychange", syncAnimation);
-
-  resize();
-  render(performance.now());
 })();
 
 
@@ -527,7 +332,7 @@
     const duration = 1050;
     const start = performance.now();
     const tick = (now) => {
-      const progress = Math.min(1, (now - start) / duration);
+      const progress = Math.min(1, Math.max(0, now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
       element.textContent = (target * eased).toFixed(decimals) + suffix;
       if (progress < 1) window.requestAnimationFrame(tick);
@@ -587,6 +392,35 @@
 
 
 (() => {
+  // Collapsible navigation for narrow screens. Without JavaScript the links stay in the header row.
+  const header = document.querySelector(".landing-header");
+  const nav = header?.querySelector(".landing-nav");
+  if (!nav) return;
+  const isZh = document.documentElement.lang.toLowerCase().startsWith("zh");
+  const button = document.createElement("button");
+  nav.id = nav.id || "site-menu";
+  button.type = "button";
+  button.className = "nav-toggle";
+  button.setAttribute("aria-controls", nav.id);
+  const setOpen = (open) => {
+    header.classList.toggle("is-menu-open", open);
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = open ? (isZh ? "关闭" : "Close") : (isZh ? "菜单" : "Menu");
+  };
+  setOpen(false);
+  header.classList.add("has-menu");
+  nav.before(button);
+  button.addEventListener("click", () => setOpen(!header.classList.contains("is-menu-open")));
+  nav.addEventListener("click", (event) => { if (event.target.closest("a")) setOpen(false); });
+  document.addEventListener("click", (event) => { if (!header.contains(event.target)) setOpen(false); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !header.classList.contains("is-menu-open")) return;
+    setOpen(false);
+    button.focus();
+  });
+})();
+
+(() => {
   // Homepage atlas: 32,000 real cells from files/umap/atlas_points.csv, packed as int16 xyz + uint8 subtype.
   const containers = document.querySelectorAll("[data-atlas-preview]");
   if (!containers.length) return;
@@ -599,14 +433,14 @@
 
   const VERTEX = `
     attribute vec3 position; attribute vec3 color;
-    uniform vec2 angles; uniform vec2 fit; uniform float size; uniform float lift;
+    uniform vec2 angles; uniform vec2 fit; uniform float size;
     varying vec4 tint;
     void main() {
       float ca = cos(angles.x), sa = sin(angles.x), ce = cos(angles.y), se = sin(angles.y);
       vec2 p = vec2(ca * position.x - sa * position.y, sa * position.x + ca * position.y);
       float depth = p.y * ce - position.z * se;
       float zoom = 1.0 / (1.0 + depth * 0.22);
-      gl_Position = vec4(p.x * fit.x * zoom, (position.z * ce + p.y * se) * fit.y * zoom + lift, depth * 0.4, 1.0);
+      gl_Position = vec4(p.x * fit.x * zoom, ((position.z * ce + p.y * se) * zoom + 0.19) * fit.y, depth * 0.4, 1.0);
       gl_PointSize = size * zoom;
       tint = vec4(color, 0.8 - depth * 0.22);
     }`;
@@ -651,7 +485,7 @@
       gl.enableVertexAttribArray(location);
       gl.vertexAttribPointer(location, 3, type, true, 0, 0);
     });
-    const uniforms = Object.fromEntries(["angles", "fit", "size", "lift"].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniforms = Object.fromEntries(["angles", "fit", "size"].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -670,7 +504,6 @@
     let width = 1;
     let height = 1;
     let fit = [1, 1];
-    let lift = 0;
     let visible = true;
     let dragging = null;
     let frame = 0;
@@ -689,13 +522,13 @@
           return {
             label,
             left: (px * fit[0] * zoom + 1) * width / 2 - label.width / 2,
-            top: (1 - lift - (z * ce + py * se) * fit[1] * zoom) * height / 2 - label.height / 2,
+            top: (1 - ((z * ce + py * se) * zoom + 0.19) * fit[1]) * height / 2 - label.height / 2,
           };
         })
         .forEach((item) => {
           const { label } = item;
-          const left = Math.min(Math.max(item.left, 22), width - label.width - 22);
-          const top = Math.min(Math.max(item.top, 22), height - label.height - 60);
+          const left = Math.min(Math.max(item.left, 4), width - label.width - 4);
+          const top = Math.min(Math.max(item.top, 4), height - label.height - 4);
           const overlaps = placed.some((other) =>
             left < other.left + other.width + 5 && left + label.width + 5 > other.left &&
             top < other.top + other.height + 5 && top + label.height + 5 > other.top);
@@ -709,7 +542,6 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform2f(uniforms.angles, azimuth, elevation);
       gl.uniform2f(uniforms.fit, fit[0], fit[1]);
-      gl.uniform1f(uniforms.lift, lift);
       gl.uniform1f(uniforms.size, 1.9 * canvas.width / width);
       gl.drawArrays(gl.POINTS, 0, count);
       placeLabels();
@@ -736,8 +568,8 @@
       canvas.width = Math.round(width * scale);
       canvas.height = Math.round(height * scale);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      const span = Math.min(width, height - 60) * 0.7;
-      lift = 60 / height; // keeps the points clear of the caption
+      // Limits measured over a full turn; the 0.19 shift centres the cloud vertically.
+      const span = Math.min(width * 0.82, height * 0.76);
       fit = [span / width, span / height];
       labels.forEach((label) => {
         label.width = label.element.offsetWidth;

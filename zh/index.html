@@ -36,7 +36,6 @@
 
   <main class="landing-main">
     <section class="landing-hero" aria-labelledby="landing-title">
-      <canvas id="cell-field" aria-hidden="true"></canvas>
       <div class="hero-noise" aria-hidden="true"></div>
       <div class="landing-hero-inner">
         <div class="hero-coordinate"><span>四川大学 / 墨尔本 WEHI</span><span>生物技术 · 2026</span></div>
@@ -49,15 +48,20 @@
             <a class="landing-btn" href="./cv.html">查看学术履历 <span aria-hidden="true">↗</span></a>
           </div>
         </div>
+        <figure class="hero-atlas">
+          <div class="atlas-preview" data-atlas-preview="../files/umap/atlas_points" role="img" aria-label="可旋转的 3D UMAP，展示 32,000 个免疫和基质细胞，按亚型着色">
+            <canvas aria-hidden="true"></canvas>
+            <p class="atlas-fallback">此处无法加载 3D 图谱，请通过链接打开完整版本。</p>
+          </div>
+          <figcaption><span>32,000 个真实细胞 · 拖动旋转</span><a href="./outputs.html#pan-cancer-umap">打开完整图谱 <span aria-hidden="true">↗</span></a></figcaption>
+        </figure>
         <div class="hero-data" aria-label="研究规模">
           <div><strong data-count="470" data-suffix="万">470万</strong><span>整合单细胞</span></div>
           <div><strong data-count="30" data-suffix="+">30+</strong><span>覆盖癌种</span></div>
           <div><strong data-count="2" data-suffix="×">2×</strong><span>国家奖学金</span></div>
           <div><strong data-count="3.89" data-decimals="2">3.89</strong><span>GPA / 4.0</span></div>
         </div>
-        <div class="hero-observation" aria-hidden="true"><span class="observation-dot"></span><p>2026</p></div>
       </div>
-      <a class="hero-scroll" href="#work" aria-label="滚动到代表项目"><span></span>查看项目</a>
     </section>
 
     <div class="impact-marquee" aria-label="科研亮点">
@@ -74,12 +78,23 @@
       </div>
       <div class="research-grid">
         <article class="research-feature reveal">
-          <div class="research-visual umap-mini">
-            <div class="atlas-preview" data-atlas-preview="../files/umap/atlas_points" role="img" aria-label="可旋转的 3D UMAP，展示 32,000 个免疫和基质细胞，按亚型着色">
-              <canvas aria-hidden="true"></canvas>
-              <p class="atlas-fallback">此处无法加载 3D 预览，请通过链接打开完整图谱。</p>
+          <div class="research-visual lineage-visual">
+            <div class="lineage-chart">
+              <h4>各谱系已注释细胞数</h4>
+              <ul>
+                <li style="--share: 1.000; --tone: #1E8A83"><span>CD8 T</span><i aria-hidden="true"></i><b>563,486</b></li>
+                <li style="--share: 0.879; --tone: #4F9A52"><span>CD4 T</span><i aria-hidden="true"></i><b>495,063</b></li>
+                <li style="--share: 0.771; --tone: #E0892E"><span>单核 / 巨噬</span><i aria-hidden="true"></i><b>434,655</b></li>
+                <li style="--share: 0.361; --tone: #9A7149"><span>成纤维 / 壁细胞</span><i aria-hidden="true"></i><b>203,289</b></li>
+                <li style="--share: 0.348; --tone: #3F6FB0"><span>B 细胞</span><i aria-hidden="true"></i><b>195,979</b></li>
+                <li style="--share: 0.216; --tone: #B0518C"><span>NK / ILC</span><i aria-hidden="true"></i><b>121,603</b></li>
+                <li style="--share: 0.210; --tone: #6B5BB0"><span>浆细胞</span><i aria-hidden="true"></i><b>118,568</b></li>
+                <li style="--share: 0.192; --tone: #C83A47"><span>内皮</span><i aria-hidden="true"></i><b>108,133</b></li>
+                <li style="--share: 0.143; --tone: #E8B84A"><span>粒细胞 / 肥大</span><i aria-hidden="true"></i><b>80,719</b></li>
+                <li style="--share: 0.095; --tone: #B4541A"><span>树突状</span><i aria-hidden="true"></i><b>53,800</b></li>
+              </ul>
+              <p>共 2,375,295 个免疫和基质细胞。数字反映图谱收录量，不代表组织中的真实比例。</p>
             </div>
-            <div class="visual-label"><span>3D UMAP</span> 32,000 个细胞 · 拖动旋转</div>
           </div>
           <div class="research-copy">
             <p class="research-number">01 / 计算肿瘤学</p>
