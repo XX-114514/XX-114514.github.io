@@ -5,7 +5,12 @@
   const pageName = window.location.pathname.split("/").pop() || "index.html";
   const isZh = document.documentElement.lang.toLowerCase().startsWith("zh") || window.location.pathname.includes("/zh/");
   const currentLang = isZh ? "zh" : "en";
-  const switchHref = isZh ? `../${pageName}${window.location.hash}` : `./zh/${pageName}${window.location.hash}`;
+  // Blog documents sit one folder deeper: /blog/x.html and /zh/blog/x.html.
+  const inBlog = /\/blog\/[^/]*$/.test(window.location.pathname);
+  const otherLangPage = inBlog
+    ? (isZh ? `../../blog/${pageName}` : `../zh/blog/${pageName}`)
+    : (isZh ? `../${pageName}` : `./zh/${pageName}`);
+  const switchHref = `${otherLangPage}${window.location.hash}`;
 
   document.body.classList.toggle("is-zh", isZh);
 
@@ -33,7 +38,7 @@
   const interiorLanguage = document.querySelector(".interior-language");
   if (interiorLanguage) {
     const updateLanguageHref = () => {
-      interiorLanguage.href = (interiorLanguage.dataset.langHref || (isZh ? `../${pageName}` : `./zh/${pageName}`)) + window.location.hash;
+      interiorLanguage.href = (interiorLanguage.dataset.langHref || otherLangPage) + window.location.hash;
     };
     updateLanguageHref();
     window.addEventListener("hashchange", updateLanguageHref);
@@ -126,8 +131,7 @@
     if (lang === currentLang) {
       return;
     }
-    const target = lang === "zh" ? `./zh/${pageName}` : `../${pageName}`;
-    window.location.replace(`${target}${window.location.hash}`);
+    window.location.replace(`${otherLangPage}${window.location.hash}`);
   };
 
   const applyDefaultLanguage = async () => {
@@ -143,7 +147,7 @@
 
     const country = await detectCountry();
     if (country === "CN" && currentLang !== "zh") {
-      window.location.replace(`./zh/${pageName}${window.location.hash}`);
+      window.location.replace(`${otherLangPage}${window.location.hash}`);
     }
   };
 
