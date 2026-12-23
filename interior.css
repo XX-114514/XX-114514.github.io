@@ -87,9 +87,6 @@
 .interior-page .footer-inner p { color: var(--muted-on-dark); }
 .interior-page a:focus-visible,
 .interior-page button:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; }
-.interior-page .game-splash { padding-top: 5rem; }
-.interior-page.game-page .page-wrap { padding-bottom: 0; }
-.interior-page.game-page .game-splash .btn { background: var(--mint); color: var(--night); }
 .interior-page :is(.project-card,.paper,.resource-card,.hero-copy,.page-hero-grid > div) { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 1000px) {
   .interior-page .landing-brand small { display: none; }
@@ -189,7 +186,3 @@
 .interior-page .resource-card .list-clean { margin: .6rem 0 .8rem; }
 .interior-page :target { scroll-margin-top: 6rem; }
 
-/* The game start button sits on a dark panel. */
-.interior-page .game-panel-btn { border-color: var(--mint); background: var(--mint); color: var(--night); }
-.interior-page .game-panel-btn:hover { border-color: var(--ivory); background: var(--ivory); color: var(--night); }
-.interior-page .game-splash h1 span { margin-inline: auto; }

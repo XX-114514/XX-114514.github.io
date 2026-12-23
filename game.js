@@ -8,7 +8,7 @@
   if (!(root instanceof HTMLElement)) return;
   const canvas = root.querySelector("[data-game-canvas]");
   if (!(canvas instanceof HTMLCanvasElement)) return;
-  const ctx = canvas.getContext("2d", { alpha: false });
+  let ctx = canvas.getContext("2d", { alpha: false }); // reassigned briefly while codex portraits are drawn
   if (!ctx) return;
 
   const isZh = document.documentElement.lang.toLowerCase().startsWith("zh");
@@ -25,7 +25,13 @@
     over: "已被清除",
     startTitle: "Rogue Cell",
     startSub: "扮演一个癌细胞，躲避免疫系统的追杀，能活多久？",
-    startRules: ["方向键 / WASD 移动", "能力键释放已解锁的能力（默认 J / K / L，可在设置中修改）", "触屏：用左下角摇杆移动，点击右下角技能按钮释放能力"],
+    ctlMove: "移动", ctlAbility: "释放能力", ctlPause: "暂停", ctlStats: "属性",
+    ctlTouchMove: "左下摇杆移动", ctlTouchAbility: "右下按钮释放能力",
+    skipKey: "按 Enter 跳过", skipTouch: "轻触跳过",
+    closeBtn: "关闭", changeModeBtn: "更换模式",
+    modeTags: { survival: "15 分钟 · 三幕", story: "15 分钟 · 叙事", rush: "3 分钟 · 单场景" },
+    kinds: { passive: "被动", active: "主动能力", boost: "能力强化" },
+    buildTitle: "本局突变", fxEvade: "免疫", fxShield: "护盾抵挡",
     startBtn: "开始逃亡",
     resumeBtn: "继续",
     pauseBtn: "暂停",
@@ -75,6 +81,7 @@
     pausedSub: "免疫系统仍在待命。",
     levelupTitle: "细胞发生突变",
     levelupSub: "选择一项适应性变化",
+    levelupKeys: "选择一项适应性变化，可按 1 / 2 / 3",
     overTitle: "被免疫系统清除",
     overSub: "这一次，监视系统赢了。",
     timeUpTitle: "肿瘤负荷不可逆转",
@@ -171,7 +178,13 @@
     over: "Eliminated",
     startTitle: "Rogue Cell",
     startSub: "You are a cancer cell. Evade the immune system for as long as you can.",
-    startRules: ["Arrow keys / WASD to move", "Ability keys fire unlocked abilities (default J / K / L — remappable)", "Touch: use the joystick in the bottom-left to move, tap an ability button to use it"],
+    ctlMove: "Move", ctlAbility: "Abilities", ctlPause: "Pause", ctlStats: "Stats",
+    ctlTouchMove: "Joystick, bottom left, to move", ctlTouchAbility: "Buttons, bottom right, for abilities",
+    skipKey: "Press Enter to skip", skipTouch: "Tap to skip",
+    closeBtn: "Close", changeModeBtn: "Change mode",
+    modeTags: { survival: "15 min · three acts", story: "15 min · narrative", rush: "3 min · one organ" },
+    kinds: { passive: "Passive", active: "Active ability", boost: "Ability upgrade" },
+    buildTitle: "Mutations this run", fxEvade: "Evaded", fxShield: "Blocked",
     startBtn: "Start the run",
     resumeBtn: "Resume",
     pauseBtn: "Pause",
@@ -221,6 +234,7 @@
     pausedSub: "Immune surveillance is still standing by.",
     levelupTitle: "Mutation acquired",
     levelupSub: "Choose one adaptation",
+    levelupKeys: "Choose one adaptation — press 1, 2 or 3",
     overTitle: "Cleared by the immune system",
     overSub: "Surveillance wins this round.",
     timeUpTitle: "Tumor burden becomes irreversible",
@@ -339,6 +353,40 @@
   let selectedMode = ["survival", "story", "rush"].includes(settings.lastMode) ? settings.lastMode : "survival";
 
   /* ---------------------------------------------------------------- */
+  /* Icons — 24px stroke set shared by toolbar, HUD and cards           */
+  /* ---------------------------------------------------------------- */
+  const ICONS = {
+    pause: '<path d="M8 5v14M16 5v14"/>',
+    play: '<path d="M7 4.5v15l12-7.5z"/>',
+    restart: '<path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/>',
+    stats: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
+    codex: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',
+    settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    fullscreen: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    survival: '<circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/>',
+    story: '<path d="M12 7c-2-2-5-2.5-8-2v13c3-.5 6 0 8 2 2-2 5-2.5 8-2V5c-3-.5-6 0-8 2zM12 7v13"/>',
+    rush: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+    speed: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
+    hp: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/>',
+    stealth: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20L20 4"/>',
+    regen: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    resist: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+    xpgain: '<circle cx="12" cy="6.5" r="3.5"/><circle cx="6.5" cy="16.5" r="3.5"/><circle cx="17.5" cy="16.5" r="3.5"/>',
+    magnet: '<path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4"/>',
+    evasion: '<path d="M12 21v-9L6 5M12 12l6-7M9 3.5L4.5 7M15 3.5L19.5 7"/>',
+    chemoResist: '<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.2 9.2l5.6 5.6"/>',
+    pulse: '<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" stroke-dasharray="3 3"/>',
+    mitosis: '<circle cx="7.5" cy="12" r="4.5"/><circle cx="16.5" cy="12" r="4.5"/><path d="M7.5 12h.01M16.5 12h.01"/>',
+    hijack: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+    shield: '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="12" r="2.5"/><circle cx="15" cy="12" r="2.5"/>',
+    storm: '<path d="M4 9h11a3 3 0 1 0-3-3M4 14h14a3 3 0 1 1-3 3M4 19h6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'
+  };
+  const UPGRADE_ICON = { ability_pulse: "pulse", ability_mitosis: "mitosis", ability_hijack: "hijack", pulseUp: "pulse", mitosisUp: "mitosis", hijackUp: "hijack" };
+  const icon = (name) => `<svg class="gi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+
+  /* ---------------------------------------------------------------- */
   /* DOM scaffolding (toolbar, HUD, overlays)                          */
   /* ---------------------------------------------------------------- */
   root.classList.add("game-viewer");
@@ -349,14 +397,14 @@
   toolbar.innerHTML = `
     <span class="game-status" data-status>${STR.ready}</span>
     <div class="game-toolbar-controls">
-      <button class="btn btn-compact" type="button" data-pause>${STR.pauseBtn}</button>
+      <button class="btn btn-compact" type="button" data-pause disabled>${icon("pause")}<span>${STR.pauseBtn}</span></button>
       <button class="btn btn-compact game-more-btn" type="button" data-more aria-haspopup="true" aria-expanded="false">${STR.moreBtn}</button>
       <div class="game-actions" data-actions>
-        <button class="btn btn-compact" type="button" data-restart>${STR.restartBtn}</button>
-        <button class="btn btn-compact" type="button" data-stats>${STR.statsBtn}</button>
-        <button class="btn btn-compact" type="button" data-codex>${STR.codexBtn}</button>
-        <button class="btn btn-compact" type="button" data-settings>${STR.settingsBtn}</button>
-        <button class="btn btn-compact" type="button" data-fullscreen>${STR.fullscreenBtn}</button>
+        <button class="btn btn-compact" type="button" data-restart>${icon("restart")}<span>${STR.restartBtn}</span></button>
+        <button class="btn btn-compact" type="button" data-stats>${icon("stats")}<span>${STR.statsBtn}</span></button>
+        <button class="btn btn-compact" type="button" data-codex>${icon("codex")}<span>${STR.codexBtn}</span></button>
+        <button class="btn btn-compact" type="button" data-settings>${icon("settings")}<span>${STR.settingsBtn}</span></button>
+        <button class="btn btn-compact" type="button" data-fullscreen>${icon("fullscreen")}<span>${STR.fullscreenBtn}</span></button>
       </div>
     </div>`;
   root.insertBefore(toolbar, canvas);
@@ -373,11 +421,17 @@
   canvas.parentElement.insertBefore(stage, canvas);
   stage.appendChild(canvas);
 
+  const panelHead = (title) => `
+    <div class="game-drawer-head">
+      <p class="game-drawer-title">${title}</p>
+      <button class="game-drawer-close" type="button" data-close-panel aria-label="${STR.closeBtn}">${icon("close")}</button>
+    </div>`;
+
   const settingsPanel = document.createElement("div");
   settingsPanel.className = "game-settings";
   settingsPanel.hidden = true;
   settingsPanel.innerHTML = `
-    <p class="game-settings-title">${STR.settingsTitle}</p>
+    ${panelHead(STR.settingsTitle)}
     <p class="game-settings-title game-stats-subtitle">${STR.settingsAudioTitle}</p>
     <div class="game-settings-rows">
       <div class="game-settings-row"><span>${STR.musicVolLabel}</span><input type="range" min="0" max="1" step="0.05" data-vol="music" value="${settings.musicVol}"></div>
@@ -429,7 +483,7 @@
   statsPanel.className = "game-settings game-stats-panel";
   statsPanel.hidden = true;
   statsPanel.innerHTML = `
-    <p class="game-settings-title">${STR.statsTitle}</p>
+    ${panelHead(STR.statsTitle)}
     <div class="game-settings-rows" data-stats-rows></div>
     <p class="game-settings-title game-stats-subtitle">${STR.statsAbilitiesTitle}</p>
     <div class="game-settings-rows" data-stats-abilities></div>`;
@@ -439,29 +493,42 @@
   codexPanel.className = "game-settings game-codex-panel";
   codexPanel.hidden = true;
   codexPanel.innerHTML = `
-    <p class="game-settings-title">${STR.codexTitle}</p>
+    ${panelHead(STR.codexTitle)}
     <p class="game-settings-title game-stats-subtitle">${STR.codexEnemiesTitle}</p>
-    <div class="field-guide-grid" data-codex-enemies></div>
+    <div class="codex-grid" data-codex-enemies></div>
     <p class="game-settings-title game-stats-subtitle">${STR.codexMechanicsTitle}</p>
-    <div class="field-guide-grid" data-codex-mechanics></div>`;
+    <div class="codex-grid" data-codex-mechanics></div>`;
   stage.appendChild(codexPanel);
+  const MECHANIC_ICONS = ["mitosis", "hijack", "evasion", "chemoResist", "pulse", "xpgain", "survival", "clock", "stats", "stealth", "storm"];
   const renderCodex = () => {
-    const cards = (items) => items.map((c) => `
-      <article class="field-card" style="--dot:${c.dot}">
-        <p class="field-card-dot">${c.kicker}</p>
-        <h3>${c.title}</h3>
-        <p>${c.desc}</p>
-      </article>`).join("");
-    codexPanel.querySelector("[data-codex-enemies]").innerHTML = cards(STR.codex.enemies);
-    codexPanel.querySelector("[data-codex-mechanics]").innerHTML = cards(STR.codex.mechanics);
+    const card = (c, art) => `
+      <article class="codex-card" style="--dot:${c.dot}">
+        ${art}
+        <div>
+          <h3>${c.title}</h3>
+          <p class="codex-kicker">${c.kicker}</p>
+          <p>${c.desc}</p>
+        </div>
+      </article>`;
+    codexPanel.querySelector("[data-codex-enemies]").innerHTML = STR.codex.enemies
+      .map((c, i) => card(c, `<canvas class="codex-art" width="144" height="144" data-portrait="${i}" aria-hidden="true"></canvas>`)).join("");
+    codexPanel.querySelector("[data-codex-mechanics]").innerHTML = STR.codex.mechanics
+      .map((c, i) => card(c, `<span class="codex-art">${icon(MECHANIC_ICONS[i])}</span>`)).join("");
   };
   renderCodex();
 
   const closeAllPanels = () => {
+    rebindingKind = null;
     settingsPanel.hidden = true;
     statsPanel.hidden = true;
     codexPanel.hidden = true;
   };
+  [settingsPanel, statsPanel, codexPanel].forEach((panel) => {
+    panel.querySelector("[data-close-panel]").addEventListener("click", () => {
+      closeAllPanels();
+      canvas.focus({ preventScroll: true });
+    });
+  });
   const openSettings = () => {
     const wasHidden = settingsPanel.hidden;
     closeAllPanels();
@@ -481,39 +548,45 @@
     const wasHidden = codexPanel.hidden;
     closeAllPanels();
     codexPanel.hidden = !wasHidden;
+    if (!codexPanel.hidden) paintPortraits();
     audio.sfx.uiClick();
   };
 
-  const ABILITY_ORDER = ["hijack", "mitosis", "pulse"];
+  const ABILITY_ORDER = ["pulse", "mitosis", "hijack"];
   const hud = document.createElement("div");
   hud.className = "game-hud";
   hud.innerHTML = `
-    <div class="hud-row hud-top">
-      <div class="hud-block hud-hp-block">
-        <span class="hud-label">${STR.hp}</span>
-        <div class="hud-bar hud-hp-bar"><div class="hud-bar-fill" data-hp-fill></div></div>
-      </div>
-      <div class="hud-block hud-meta">
-        <span class="hud-level" data-level>${STR.level} 1</span>
-        <span class="hud-timer" data-timer>0:00</span>
-        <span class="hud-organ" data-organ></span>
-        <span class="hud-best" data-best></span>
-      </div>
+    <div class="hud-xp"><div class="hud-xp-fill" data-xp-fill></div></div>
+    <div class="hud-hp" data-hp>
+      <div class="hud-hp-head"><span class="hud-label">${STR.hp}</span><span class="hud-hp-num" data-hp-num></span></div>
+      <div class="hud-hp-bar"><div class="hud-hp-ghost" data-hp-ghost></div><div class="hud-hp-fill" data-hp-fill></div></div>
+      <div class="hud-shield" data-shield></div>
     </div>
-    <div class="hud-xp-bar-row"><div class="hud-bar hud-xp-bar"><div class="hud-bar-fill" data-xp-fill></div></div></div>
+    <div class="hud-clock">
+      <span class="hud-timer" data-timer>0:00</span>
+      <div class="hud-acts" data-acts></div>
+      <div class="hud-event" data-event aria-live="polite"></div>
+      <div class="hud-milestone" data-milestone aria-live="polite"></div>
+    </div>
+    <div class="hud-meta">
+      <span class="hud-level" data-level>${STR.level} 1</span>
+      <span class="hud-best" data-best></span>
+    </div>
     <div class="hud-abilities" data-abilities>
       ${ABILITY_ORDER.map((kind) => `
-      <button class="hud-ability" type="button" data-ability-btn="${kind}" hidden>
-        <span class="hud-ability-fill" data-ability-fill="${kind}"></span>
-        <span class="hud-ability-key" data-ability-key="${kind}"></span>
+      <button class="hud-ability is-locked" type="button" data-ability-btn="${kind}" aria-label="${STR.abilityNames[kind]}" disabled>
+        <span class="hud-ability-disc">
+          <svg class="hud-ability-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="18" pathLength="100" data-ability-ring/></svg>
+          ${icon(kind)}
+          <span class="hud-ability-wait" data-ability-wait></span>
+          <kbd data-ability-key="${kind}"></kbd>
+        </span>
         <span class="hud-ability-label">${STR.abilityNames[kind]}</span>
       </button>`).join("")}
     </div>
     <div class="game-joystick" data-joystick role="button" aria-label="${STR.joystickLabel}">
       <div class="game-joystick-knob" data-joystick-knob></div>
     </div>
-    <div class="hud-milestone" data-milestone aria-live="polite"></div>
-    <div class="hud-event" data-event aria-live="polite"></div>
     <div class="hud-vignette" data-vignette aria-hidden="true"></div>`;
   stage.appendChild(hud);
 
@@ -726,8 +799,10 @@
   let keyBindings = loadKeyBindings();
   let rebindingKind = null;
 
-  const BOOT_DURATION = 1.7;
-  const TRANSITION_DURATION = 2.6;
+  // story mode holds each line long enough to read; every cinematic can be skipped
+  const bootDuration = () => (state.mode === "story" ? 9 : 2.4);
+  const transitionDuration = () => (state.mode === "story" ? 11 : 3.6);
+  const DYING_DURATION = 1.15;
   const T_CAP = 40;
   const EXHAUST_AGE = 24;
   const EXHAUST_LINGER = 8;
@@ -770,11 +845,13 @@
   const MAX_STACKS = { speed: 5, hp: 5, stealth: 4, regen: 3, resist: 4, xpgain: 4, magnet: 3, evasion: 4, chemoResist: 4, ability_pulse: 1, ability_mitosis: 1, ability_hijack: 1, pulseUp: 3, mitosisUp: 3, hijackUp: 3, shield: 2 };
 
   const freshState = () => ({
-    phase: "idle", // idle | boot | running | levelup | paused | gameover | transition
+    phase: "idle", // idle | boot | running | levelup | paused | dying | gameover | transition
     mode: selectedMode, // survival | story | rush
     t: 0,
     bootTimer: 0,
     transitionTimer: 0,
+    dyingTimer: 0,
+    choosing: false,
     transitionTarget: 2,
     stage: 1,
     deathCause: "immune", // immune | time
@@ -848,6 +925,13 @@
   const stick = { active: false, ox: 0, oy: 0, dx: 0, dy: 0 };
   const abilityTapped = { pulse: false, mitosis: false, hijack: false };
 
+  const skipCinematic = () => {
+    if (state.phase === "boot") state.bootTimer = bootDuration();
+    else if (state.phase === "transition") state.transitionTimer = transitionDuration();
+    else return false;
+    return true;
+  };
+
   window.addEventListener("keydown", (event) => {
     const key = event.key.toLowerCase();
     if (rebindingKind) {
@@ -863,26 +947,29 @@
       renderKeySettings();
       return;
     }
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) event.preventDefault();
+    const inRun = !["idle", "gameover"].includes(state.phase);
+    const onControl = event.target instanceof Element && event.target.closest("button, input, select, a");
+    // outside a run the arrow keys and space keep scrolling the page
+    if (inRun && !onControl && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
     keys.add(key);
     if (key === keyBindings.pulse) abilityTapped.pulse = true;
     if (key === keyBindings.mitosis) abilityTapped.mitosis = true;
     if (key === keyBindings.hijack) abilityTapped.hijack = true;
     if (key === "escape" && (!settingsPanel.hidden || !statsPanel.hidden || !codexPanel.hidden)) { closeAllPanels(); return; }
-    if (key === "tab" && state.phase !== "idle") { event.preventDefault(); openStats(); return; }
+    if (key === "tab" && state.phase === "running") { event.preventDefault(); openStats(); return; }
     if (key === "p" || key === "escape") togglePause();
     if (state.phase === "levelup" && ["1", "2", "3"].includes(event.key)) {
       chooseUpgrade(Number(event.key) - 1);
     }
-    if (state.phase === "idle" && (event.key === "Enter" || event.key === " ")) startRun();
-    if (state.phase === "boot" && (event.key === "Enter" || event.key === " ")) state.bootTimer = BOOT_DURATION;
-    if (state.phase === "gameover" && event.key === "Enter") startRun();
+    if (event.repeat || event.key !== "Enter" || onControl) return;
+    if (inRun) skipCinematic();
+    else if (state.phase === "gameover" || root.contains(event.target)) startRun();
   });
   window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 
   canvas.addEventListener("pointerdown", (event) => {
     canvas.focus({ preventScroll: true });
-    if (state.phase === "boot") { state.bootTimer = BOOT_DURATION; return; }
+    if (skipCinematic()) return;
     if (state.phase !== "running") return;
     touch.active = true;
     const rect = canvas.getBoundingClientRect();
@@ -961,29 +1048,64 @@
   /* ---------------------------------------------------------------- */
   /* Overlays                                                           */
   /* ---------------------------------------------------------------- */
+  const keycaps = (list) => list.map((k) => `<kbd>${k}</kbd>`).join("");
+  const controlsHint = () => (isTouchDevice
+    ? `<li>${STR.ctlTouchMove}</li><li>${STR.ctlTouchAbility}</li>`
+    : `<li>${keycaps(["W", "A", "S", "D"])}<span>${STR.ctlMove}</span></li>
+       <li>${keycaps(["pulse", "mitosis", "hijack"].map((k) => keyBindings[k].toUpperCase()))}<span>${STR.ctlAbility}</span></li>
+       <li>${keycaps(["P"])}<span>${STR.ctlPause}</span></li>
+       <li>${keycaps(["Tab"])}<span>${STR.ctlStats}</span></li>`);
+  const buildSummary = () => {
+    const taken = UPGRADE_ORDER.filter((id) => player.stacks[id]);
+    if (!taken.length) return "";
+    return `
+      <p class="game-panel-section-label">${STR.buildTitle}</p>
+      <ul class="game-build">${taken.map((id) => `<li>${icon(UPGRADE_ICON[id] || id)}<span>${STR.upgrades[id].name}</span>${player.stacks[id] > 1 ? `<b>×${player.stacks[id]}</b>` : ""}</li>`).join("")}</ul>`;
+  };
+  // results tick up from zero
+  const countUp = () => {
+    const run = state;
+    const cells = [...overlay.querySelectorAll("[data-count]")].map((el) => ({ el, to: Number(el.dataset.count), time: el.dataset.format === "time" }));
+    const show = (p) => cells.forEach((c) => {
+      const v = Math.floor(c.to * p);
+      c.el.textContent = c.time ? fmtTime(v) : String(v);
+    });
+    if (reducedMotion) { show(1); return; }
+    const begin = performance.now();
+    const step = (now) => {
+      if (state !== run) return;
+      const p = clamp((now - begin) / 900, 0, 1);
+      show(1 - (1 - p) ** 3);
+      if (p < 1) window.requestAnimationFrame(step);
+    };
+    show(0);
+    window.requestAnimationFrame(step);
+  };
+
   const renderOverlay = () => {
+    overlay.dataset.phase = state.phase;
     if (state.phase === "idle") {
       const bestLine = selectedMode === "rush"
-        ? (best.rush.cleared ? `<p class="game-panel-best">${STR.rushClearTitle}: ${fmtTime(best.rush.bestTime)}</p>` : "")
-        : (best.survival.time > 0 ? `<p class="game-panel-best">${STR.statBest}: ${fmtTime(best.survival.time)} · ${STR.level} ${best.survival.level}</p>` : "");
+        ? (best.rush.cleared ? `<p class="game-panel-best">${STR.rushClearTitle} · ${fmtTime(best.rush.bestTime)}</p>` : "")
+        : (best.survival.time > 0 ? `<p class="game-panel-best">${STR.statBest} · ${fmtTime(best.survival.time)} · ${STR.level} ${best.survival.level}</p>` : "");
       const modeCards = ["survival", "story", "rush"].map((m) => `
-        <button class="game-card mode-card${m === selectedMode ? " is-selected" : ""}" type="button" data-mode="${m}">
+        <button class="game-card mode-card${m === selectedMode ? " is-selected" : ""}" type="button" data-mode="${m}" aria-pressed="${m === selectedMode}">
+          <span class="game-card-icon">${icon(m)}</span>
           <strong>${STR.modeNames[m]}</strong>
-          <span>${STR.modeDescs[m]}</span>
+          <span class="mode-card-tag">${STR.modeTags[m]}</span>
+          <span class="game-card-desc">${STR.modeDescs[m]}</span>
         </button>`).join("");
       overlay.innerHTML = `
-        <div class="game-panel game-panel-wide">
-          <p class="game-panel-kicker">${STR.ready}</p>
+        <div class="game-panel game-panel-wide game-panel-start">
           <h3>${STR.startTitle}</h3>
           <p class="game-panel-sub">${STR.startSub}</p>
-          <p class="game-panel-section-label">${STR.modeSelectLabel}</p>
-          <div class="game-card-row">${modeCards}</div>
-          <ul class="game-panel-rules">${STR.startRules.map((r) => `<li>${r}</li>`).join("")}</ul>
-          <button class="btn game-panel-btn" type="button" data-start>${STR.startBtn}</button>
-          <div class="game-panel-links">
-            <button class="text-link" type="button" data-open-codex>${STR.codexBtn}</button>
-            <button class="text-link" type="button" data-open-settings>${STR.settingsBtn}</button>
+          <div class="game-card-row" role="group" aria-label="${STR.modeSelectLabel}">${modeCards}</div>
+          <div class="game-panel-actions">
+            <button class="btn game-panel-btn" type="button" data-start>${icon("play")}${STR.startBtn}</button>
+            <button class="btn btn-compact" type="button" data-open-codex>${icon("codex")}${STR.codexBtn}</button>
+            <button class="btn btn-compact" type="button" data-open-settings>${icon("settings")}${STR.settingsBtn}</button>
           </div>
+          <ul class="game-controls">${controlsHint()}</ul>
           ${bestLine}
         </div>`;
       overlay.querySelector("[data-start]")?.addEventListener("click", startRun);
@@ -993,6 +1115,8 @@
           settings.lastMode = selectedMode;
           saveSettings();
           renderOverlay();
+          overlay.querySelector(".game-panel").classList.add("is-settled");
+          overlay.querySelector(`[data-mode="${selectedMode}"]`)?.focus({ preventScroll: true });
           audio.sfx.uiClick();
         });
       });
@@ -1002,29 +1126,46 @@
     } else if (state.phase === "paused") {
       overlay.innerHTML = `
         <div class="game-panel">
-          <p class="game-panel-kicker">${STR.paused}</p>
           <h3>${STR.pausedTitle}</h3>
           <p class="game-panel-sub">${STR.pausedSub}</p>
-          <button class="btn game-panel-btn" type="button" data-resume>${STR.resumeBtn}</button>
+          <div class="game-panel-stack">
+            <button class="btn game-panel-btn" type="button" data-resume>${icon("play")}${STR.resumeBtn}</button>
+            <button class="btn btn-compact" type="button" data-open-stats>${icon("stats")}${STR.statsBtn}</button>
+            <button class="btn btn-compact" type="button" data-open-codex>${icon("codex")}${STR.codexBtn}</button>
+            <button class="btn btn-compact" type="button" data-open-settings>${icon("settings")}${STR.settingsBtn}</button>
+          </div>
         </div>`;
       overlay.querySelector("[data-resume]")?.addEventListener("click", togglePause);
+      overlay.querySelector("[data-open-stats]")?.addEventListener("click", openStats);
+      overlay.querySelector("[data-open-codex]")?.addEventListener("click", openCodex);
+      overlay.querySelector("[data-open-settings]")?.addEventListener("click", openSettings);
       overlay.hidden = false;
     } else if (state.phase === "levelup") {
       const cards = state.pendingUpgrades.map((id, index) => {
         const up = STR.upgrades[id];
         const kind = UPGRADE_TO_ABILITY_KIND[id];
-        const keyBadge = kind ? ` <span class="game-card-key">${keyBindings[kind].toUpperCase()}</span>` : "";
-        return `<button class="game-card" type="button" data-choice="${index}">
-          <span class="game-card-no">${index + 1}</span>
-          <strong>${up.name}${keyBadge}</strong>
-          <span>${up.desc}</span>
+        const max = MAX_STACKS[id] || 1;
+        const have = player.stacks[id] || 0;
+        const type = ABILITY_UNLOCK_ID[kind] === id ? "active" : kind ? "boost" : "passive";
+        const pips = max > 1
+          ? `<span class="game-card-pips" aria-label="${have} / ${max}">${Array.from({ length: max }, (_v, i) => `<i class="${i < have ? "is-on" : i === have ? "is-next" : ""}"></i>`).join("")}</span>`
+          : "";
+        return `<button class="game-card upgrade-card is-${type}" type="button" data-choice="${index}" style="--i:${index}">
+          <span class="game-card-head">
+            <span class="game-card-icon">${icon(UPGRADE_ICON[id] || id)}</span>
+            <span class="game-card-kind">${STR.kinds[type]}${kind ? ` <kbd>${keyBindings[kind].toUpperCase()}</kbd>` : ""}</span>
+            <kbd class="game-card-no">${index + 1}</kbd>
+          </span>
+          <strong>${up.name}</strong>
+          <span class="game-card-desc">${up.desc}</span>
+          ${pips}
         </button>`;
       }).join("");
       overlay.innerHTML = `
-        <div class="game-panel game-panel-wide">
-          <p class="game-panel-kicker">${STR.level} ${player.level}</p>
+        <div class="game-panel game-panel-wide game-panel-levelup">
+          <p class="game-panel-level">${STR.level} ${player.level}</p>
           <h3>${STR.levelupTitle}</h3>
-          <p class="game-panel-sub">${STR.levelupSub}</p>
+          <p class="game-panel-sub">${isTouchDevice ? STR.levelupSub : STR.levelupKeys}</p>
           <div class="game-card-row">${cards}</div>
         </div>`;
       overlay.querySelectorAll("[data-choice]").forEach((button) => {
@@ -1048,23 +1189,27 @@
       }
       const title = isRush ? (timeUp ? STR.rushClearTitle : STR.overTitle) : (timeUp ? STR.timeUpTitle : STR.overTitle);
       const sub = isRush ? (timeUp ? STR.rushClearSub : STR.rushFailSub) : (timeUp ? STR.timeUpSub : STR.overSub);
-      const kicker = isRush && timeUp ? (isNewBest ? STR.newBest : STR.modeNames.rush) : `${STR.over}${isNewBest ? ` · ${STR.newBest}` : ""}`;
       const bestStat = isRush ? (best.rush.cleared ? fmtTime(best.rush.bestTime) : "—") : fmtTime(best.survival.time);
       overlay.innerHTML = `
-        <div class="game-panel">
-          <p class="game-panel-kicker">${kicker}</p>
+        <div class="game-panel game-panel-over${timeUp ? " is-clear" : ""}">
           <h3>${title}</h3>
           <p class="game-panel-sub">${sub}</p>
+          <p class="game-result"><span>${STR.statTime}</span><strong data-count="${Math.floor(state.t)}" data-format="time"></strong>${isNewBest ? `<em>${STR.newBest}</em>` : ""}</p>
           <dl class="game-stats">
-            <div><dt>${STR.statTime}</dt><dd>${fmtTime(state.t)}</dd></div>
-            <div><dt>${STR.statLevel}</dt><dd>${player.level}</dd></div>
-            <div><dt>${STR.statNutrients}</dt><dd>${state.nutrients}</dd></div>
+            <div><dt>${STR.statLevel}</dt><dd data-count="${player.level}"></dd></div>
+            <div><dt>${STR.statNutrients}</dt><dd data-count="${state.nutrients}"></dd></div>
             <div><dt>${STR.statBest}</dt><dd>${bestStat}</dd></div>
           </dl>
-          <button class="btn game-panel-btn" type="button" data-restart-panel>${STR.restartBtn}</button>
+          ${buildSummary()}
+          <div class="game-panel-stack">
+            <button class="btn game-panel-btn" type="button" data-restart-panel>${icon("restart")}${STR.restartBtn}</button>
+            <button class="btn btn-compact" type="button" data-change-mode>${STR.changeModeBtn}</button>
+          </div>
         </div>`;
       overlay.querySelector("[data-restart-panel]")?.addEventListener("click", startRun);
+      overlay.querySelector("[data-change-mode]")?.addEventListener("click", backToMenu);
       overlay.hidden = false;
+      countUp();
     } else {
       overlay.hidden = true;
       overlay.innerHTML = "";
@@ -1072,11 +1217,16 @@
   };
 
   const statusEl = toolbar.querySelector("[data-status]");
+  const pauseBtn = toolbar.querySelector("[data-pause]");
   const setStatus = () => {
-    statusEl.textContent = state.phase === "running" || state.phase === "boot" || state.phase === "transition" || state.phase === "levelup" ? STR.running
-      : state.phase === "paused" ? STR.paused
-      : state.phase === "gameover" ? STR.over
-      : STR.ready;
+    const phase = state.phase;
+    const live = ["running", "boot", "transition", "levelup"].includes(phase);
+    const cleared = phase === "gameover" && state.deathCause === "time";
+    root.dataset.outcome = cleared ? "clear" : "";
+    statusEl.textContent = cleared ? (state.mode === "rush" ? STR.rushClearTitle : STR.timeUpTitle) : live ? STR.running : phase === "paused" ? STR.paused : phase === "gameover" || phase === "dying" ? STR.over : STR.ready;
+    root.dataset.phase = phase;
+    pauseBtn.disabled = phase !== "running" && phase !== "paused";
+    pauseBtn.innerHTML = phase === "paused" ? `${icon("play")}<span>${STR.resumeBtn}</span>` : `${icon("pause")}<span>${STR.pauseBtn}</span>`;
   };
 
   /* ---------------------------------------------------------------- */
@@ -1095,7 +1245,7 @@
     try {
       if (!document.fullscreenElement && root.requestFullscreen) {
         const request = root.requestFullscreen();
-        if (isTouchDevice && request && request.then) request.then(lockLandscapeIfPossible).catch(() => {});
+        if (request && request.then) request.then(() => { if (isTouchDevice) lockLandscapeIfPossible(); }).catch(() => {});
       } else if (isTouchDevice) {
         lockLandscapeIfPossible();
       }
@@ -1120,11 +1270,25 @@
     auras = [];
     traps = [];
     playerTrail = [];
+    fx = freshFx();
+    closeAllPanels();
     state.phase = "boot";
     setStatus();
     renderOverlay();
     canvas.focus({ preventScroll: true });
     audio.startMusic(state.stage);
+  }
+
+  function backToMenu() {
+    state = freshState();
+    player = freshPlayer();
+    player.x = W / 2;
+    player.y = H / 2;
+    [enemies, nutrients, hazards, beacons, particles, decoys, strikes, auras, traps, playerTrail].forEach((list) => { list.length = 0; });
+    fx = freshFx();
+    setStatus();
+    renderOverlay();
+    audio.sfx.uiClick();
   }
 
   function togglePause() {
@@ -1137,13 +1301,42 @@
   }
 
   function endRun(cause) {
+    if (state.phase === "dying" || state.phase === "gameover") return;
     state.deathCause = cause || "immune";
+    audio.sfx.gameOver();
+    audio.stopMusic();
+    if (state.deathCause === "immune") {
+      // let the membrane burst before the results come up
+      state.phase = "dying";
+      state.dyingTimer = 0;
+      state.shake = 10;
+      flashScreen("coral", 1);
+      setStatus();
+      renderOverlay();
+      return;
+    }
+    flashScreen("mint", 1);
+    finishRun();
+  }
+
+  function finishRun() {
     state.phase = "gameover";
     setStatus();
     renderOverlay();
-    audio.sfx.gameOver();
-    audio.stopMusic();
   }
+
+  const updateDying = (dt) => {
+    const before = state.dyingTimer;
+    state.dyingTimer += dt;
+    const rupture = DYING_DURATION * 0.28;
+    if (before < rupture && state.dyingTimer >= rupture) {
+      burst(player.x, player.y, "mint", 26);
+      burst(player.x, player.y, "coral", 16);
+      addRing(player.x, player.y, player.r, 150, 0.8, "mint", 4);
+      state.shake = 8;
+    }
+    if (state.dyingTimer >= DYING_DURATION) finishRun();
+  };
 
   const upgradePool = () => {
     const available = UPGRADE_ORDER.filter((id) => {
@@ -1168,6 +1361,11 @@
   const openLevelUp = () => {
     state.pendingUpgrades = upgradePool();
     state.phase = "levelup";
+    state.choosing = false;
+    addRing(player.x, player.y, player.r, 190, 0.8, "mint", 5);
+    addRing(player.x, player.y, player.r, 120, 0.6, "gold", 3);
+    burst(player.x, player.y, "gold", 16);
+    kickMembrane(3);
     setStatus();
     renderOverlay();
     audio.sfx.levelUp();
@@ -1175,7 +1373,8 @@
 
   function chooseUpgrade(index) {
     const id = state.pendingUpgrades[index];
-    if (!id) return;
+    if (!id || state.phase !== "levelup" || state.choosing) return;
+    state.choosing = true;
     audio.sfx.uiClick();
     player.stacks[id] = (player.stacks[id] || 0) + 1;
     switch (id) {
@@ -1197,9 +1396,20 @@
       case "shield": player.shieldMax += 1; player.shield = player.shieldMax; break;
       default: break;
     }
-    state.phase = "running";
-    setStatus();
-    renderOverlay();
+    // the chosen card lights up for a beat before the run resumes
+    const run = state;
+    const panel = overlay.querySelector(".game-panel");
+    panel?.classList.add("is-chosen");
+    panel?.querySelector(`[data-choice="${index}"]`)?.classList.add("is-picked");
+    window.setTimeout(() => {
+      if (state !== run || state.phase !== "levelup") return;
+      state.phase = "running";
+      setStatus();
+      renderOverlay();
+      canvas.focus({ preventScroll: true });
+      addRing(player.x, player.y, 70, player.r, 0.4, "gold", 3);
+      addText(player.x, player.y, STR.upgrades[id].name, "gold", 14);
+    }, reducedMotion ? 0 : 280);
   }
 
   toolbar.querySelector("[data-restart]").addEventListener("click", startRun);
@@ -1257,7 +1467,7 @@
 
   const renderKeySettings = () => {
     const rows = settingsPanel.querySelector("[data-settings-rows]");
-    rows.innerHTML = ABILITY_ORDER.slice().reverse().map((kind) => `
+    rows.innerHTML = ABILITY_ORDER.map((kind) => `
       <div class="game-settings-row">
         <span>${STR.abilityNames[kind]}</span>
         <button class="game-key-btn${rebindingKind === kind ? " is-listening" : ""}" type="button" data-rebind="${kind}">${rebindingKind === kind ? STR.pressKeyLabel : keyBindings[kind].toUpperCase()}</button>
@@ -1438,6 +1648,7 @@
         hp, life: duration, maxLife: duration,
         vx: rand(-40, 40), vy: rand(-40, 40), wanderTimer: rand(0.6, 1.4)
       });
+      addLink(player, decoys[decoys.length - 1], "bridge", "mint", 0.6);
     }
   };
 
@@ -1481,12 +1692,21 @@
         if (d < ab.radius) {
           const push = (1 - d / ab.radius) * 260;
           const angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
-          enemy.x += Math.cos(angle) * push * 0.05 * 6;
-          enemy.y += Math.sin(angle) * push * 0.05 * 6;
+          const pushX = Math.cos(angle) * push * 0.05 * 6;
+          const pushY = Math.sin(angle) * push * 0.05 * 6;
+          enemy.x += pushX;
+          enemy.y += pushY;
+          // the hit box moves at once, the drawing slides after it
+          enemy.kx = (enemy.kx || 0) - pushX;
+          enemy.ky = (enemy.ky || 0) - pushY;
           enemy.stun = 0.9;
         }
       });
       burst(player.x, player.y, "mint", 20);
+      addRing(player.x, player.y, player.r, ab.radius, 0.45, "mint", 8);
+      addRing(player.x, player.y, player.r, ab.radius * 0.7, 0.6, "ivory", 3);
+      flashScreen("mint", 0.35);
+      kickMembrane(5);
     } else if (kind === "mitosis") {
       ab.timer = ab.cooldown;
       audio.sfx.ability();
@@ -1506,6 +1726,8 @@
         audio.sfx.ability();
         beacons = beacons.filter((b) => b !== bestBeacon);
         burst(bestBeacon.x, bestBeacon.y, "gold", 18);
+        addLink(player, bestBeacon, "bolt", "gold", 0.45);
+        addRing(bestBeacon.x, bestBeacon.y, 10, 80, 0.5, "gold", 5);
         gainXP(20);
         return;
       }
@@ -1517,6 +1739,7 @@
         .slice(0, ab.count);
       if (!targets.length) {
         burst(player.x, player.y, "ivory", 8);
+        addRing(player.x, player.y, player.r, ab.radius, 0.35, "ivory", 1.5); // shows the reach that came up empty
         audio.sfx.abilityFail();
         return;
       }
@@ -1525,6 +1748,9 @@
       targets.forEach(({ enemy }) => {
         enemy.hijacked = true;
         enemy.hijackTimer = ab.duration;
+        enemy.hijackTotal = ab.duration;
+        addLink(player, enemy, "bolt", "mint", 0.5);
+        addRing(enemy.x, enemy.y, enemy.r * 3, enemy.r, 0.4, "mint", 4);
         enemy.hijackHitCd = 0;
         enemy.stun = 0;
         burst(enemy.x, enemy.y, "mint", 12);
@@ -1541,6 +1767,7 @@
     if (totalEvasion > 0 && Math.random() < totalEvasion) {
       player.invuln = 0.3;
       player.evadeFlash = 0.6;
+      addText(player.x, player.y, STR.fxEvade, "gold");
       audio.sfx.evade();
       return;
     }
@@ -1550,6 +1777,8 @@
       player.invuln = 0.4;
       player.hitFlash = 0.3;
       state.shake = Math.max(state.shake, 4);
+      addRing(player.x, player.y, player.r + 6, player.r + 40, 0.45, "ivory", 5);
+      addText(player.x, player.y, STR.fxShield, "ivory");
       return;
     }
     const totalResist = clamp(player.contactResist + state.auraResist, 0, 0.85);
@@ -1559,6 +1788,9 @@
     player.hitFlash = 0.35;
     state.shake = Math.max(state.shake, Math.min(10, amount * 0.7));
     burst(player.x, player.y, "coral", 8);
+    addText(player.x, player.y, `-${Math.max(1, Math.round(actual))}`, "coral", actual > 14 ? 18 : 14);
+    flashScreen("coral", clamp(actual / 30, 0.15, 0.8));
+    kickMembrane(4);
     audio.sfx.hit();
     if (player.hp <= 0) { player.hp = 0; endRun("immune"); }
   };
@@ -1573,13 +1805,17 @@
     player.hitFlash = 0.4;
     state.shake = Math.max(state.shake, 9);
     burst(player.x, player.y, "violet", 14);
+    addText(player.x, player.y, `-${Math.max(1, Math.round(actual))}`, "violet", 20);
+    flashScreen("violet", 1);
+    kickMembrane(6);
     audio.sfx.hit();
     if (player.hp <= 0) { player.hp = 0; endRun("immune"); }
   };
 
   const gainXP = (amount) => {
     player.xp += amount * player.xpMult;
-    while (player.xp >= player.xpToNext) {
+    // xp earned while the run is already stopping is kept, but can't reopen the mutation panel
+    while (state.phase === "running" && player.xp >= player.xpToNext) {
       player.xp -= player.xpToNext;
       player.xpToNext = Math.round(player.xpToNext * 1.32 + 6);
       player.level += 1;
@@ -1605,6 +1841,10 @@
     auras = [];
     traps = [];
     state.pendingClones = [];
+    player.x = W / 2; // the cinematic leaves the cell in the middle of the new organ
+    player.y = H / 2;
+    playerTrail = [];
+    fx = freshFx();
     announceEvent(STR.metastasisWarn, "gold", 3.4);
     setStatus();
     renderOverlay();
@@ -1613,7 +1853,7 @@
 
   const updateBoot = (dt) => {
     state.bootTimer += dt;
-    if (state.bootTimer >= BOOT_DURATION) {
+    if (state.bootTimer >= bootDuration()) {
       state.phase = "running";
       setStatus();
       renderOverlay();
@@ -1622,7 +1862,7 @@
 
   const updateTransition = (dt) => {
     state.transitionTimer += dt;
-    if (state.transitionTimer >= TRANSITION_DURATION) {
+    if (state.transitionTimer >= transitionDuration()) {
       state.phase = "running";
       setStatus();
       renderOverlay();
@@ -1939,6 +2179,8 @@
             if (enemy.dashTimer <= 0) {
               enemy.dashState = "windup";
               enemy.dashTimer = 0.35;
+              enemy.aimX = tx;
+              enemy.aimY = ty;
             }
           } else {
             enemy.x += Math.cos(enemy.wobble) * enemy.speed * 0.35 * dt;
@@ -1946,6 +2188,8 @@
           }
         } else if (enemy.dashState === "windup") {
           enemy.dashTimer -= dt;
+          enemy.aimX = tx;
+          enemy.aimY = ty;
           if (enemy.dashTimer <= 0) {
             const angle = Math.atan2(ty - enemy.y, tx - enemy.x);
             enemy.dashVX = Math.cos(angle) * 300 * speedMult;
@@ -2014,7 +2258,7 @@
         }
       }
     });
-    enemies = enemies.filter((enemy) => !enemy.marked);
+    sweepEnemies();
 
     // hazards — chemo bursts are indiscriminate: they can hit the player, immune cells, decoys, and even
     // turned allies. Every kill is always a coin flip, never a certainty — the odds just climb steadily
@@ -2022,7 +2266,7 @@
     // chemoresistance if you've taken it
     hazards.forEach((hz) => {
       hz.timer -= dt;
-      if (hz.phase === "warn" && hz.timer <= 0) { hz.phase = "burst"; hz.timer = 0.4; audio.sfx.chemo(); }
+      if (hz.phase === "warn" && hz.timer <= 0) { hz.phase = "burst"; hz.timer = 0.4; state.shake = Math.max(state.shake, 4); audio.sfx.chemo(); }
       else if (hz.phase === "burst") {
         if (!hz.hitApplied && dist(player.x, player.y, hz.x, hz.y) < hz.r + player.r) {
           const dmg = (16 + chemoLateness(state.t) * 28) * (1 - player.chemoResist);
@@ -2051,7 +2295,7 @@
       }
     });
     decoys = decoys.filter((d) => !d.marked);
-    enemies = enemies.filter((enemy) => !enemy.marked);
+    sweepEnemies();
     hazards = hazards.filter((hz) => hz.phase !== "fade" || hz.timer > 0);
 
     // nutrients — later pickups (and the liver stage) are worth more
@@ -2064,7 +2308,11 @@
         n.y += Math.sin(angle) * 160 * dt;
       }
       if (d < player.r + n.r + 4) {
-        gainXP(nutrientValue(n));
+        const value = nutrientValue(n);
+        gainXP(value);
+        addText(n.x, n.y, `+${Math.round(value * player.xpMult)}`, n.big ? "gold" : "mint", n.big ? 16 : 12);
+        if (n.big) addRing(n.x, n.y, 8, 46, 0.45, "gold", 3);
+        kickMembrane(n.big ? 3 : 1.4);
         state.nutrients += 1;
         burst(n.x, n.y, n.big ? "gold" : "mint", n.big ? 12 : 6);
         audio.sfx[n.big ? "bigPickup" : "pickup"]();
@@ -2073,540 +2321,1226 @@
       return true;
     });
 
-    // particles
-    particles.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; p.vx *= 0.94; p.vy *= 0.94; });
-    particles = particles.filter((p) => p.life > 0);
-
-    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
-
     // cull enemies far outside bounds after wandering off (rare)
     enemies = enemies.filter((enemy) => enemy.x > -120 && enemy.x < W + 120 && enemy.y > -120 && enemy.y < H + 120);
   };
 
   /* ---------------------------------------------------------------- */
-  /* Rendering                                                          */
+  /* Visual effects — presentation only, nothing here feeds back into   */
+  /* damage, timing or spawning                                         */
   /* ---------------------------------------------------------------- */
-  const STAGE_TINT_RGB = { 1: "23, 87, 71", 2: "191, 110, 58", 3: "140, 110, 214" }; // lung / liver / brain
-  const STAGE_MOTE_TONE = { 1: "mint", 2: "gold", 3: "violet" };
-
-  let ambientMotes = [];
-  let ambientMoteStage = 0;
-  const regenAmbientMotes = () => {
-    const count = Math.round(16 * (PARTICLE_MULT[settings.particles] ?? 1));
-    ambientMotes = Array.from({ length: count }, () => ({
-      ax: rand(0, W), ay: rand(0, H), r: rand(1.5, 4),
-      speed: rand(0.6, 1.4), phase: rand(0, Math.PI * 2), sparkPhase: rand(0, Math.PI * 2)
-    }));
-    ambientMoteStage = state.stage;
+  const TAU = Math.PI * 2;
+  const easeOut = (p) => 1 - (1 - p) ** 3;
+  const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
+  // 0 -> 1 with a small overshoot, used when something appears
+  const popIn = (p) => {
+    const q = clamp(p ?? 1, 0, 1) - 1;
+    return Math.max(0, 1 + 2.2 * q * q * q + 1.2 * q * q);
   };
-  const drawBackground = (time) => {
-    ctx.fillStyle = "#07110f";
-    ctx.fillRect(0, 0, W, H);
-    let tint = `rgba(${STAGE_TINT_RGB[state.stage] || STAGE_TINT_RGB[1]}, 0.3)`;
-    if (state.stormActive) tint = "rgba(255, 107, 87, 0.2)";
-    const grad = ctx.createRadialGradient(W * 0.5, H * 0.42, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
-    grad.addColorStop(0, tint);
-    grad.addColorStop(1, "rgba(7, 17, 15, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+  const lerpAngle = (a, b, p) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * p;
 
-    ctx.strokeStyle = "rgba(241, 239, 231, 0.045)";
-    ctx.lineWidth = 1;
-    const grid = 46;
-    for (let x = (time * 0.004) % grid; x < W; x += grid) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
-    for (let y = (time * 0.004) % grid; y < H; y += grid) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
+  let vt = 0; // visual clock: keeps running while a mutation is being chosen, so the scene stays alive
+  const SOFT_POINTS = 18;
+  const freshFx = () => ({
+    rings: [], texts: [], links: [], ghosts: [],
+    flash: 0, flashTone: "ivory", storm: 0,
+    soft: new Float32Array(SOFT_POINTS), softV: new Float32Array(SOFT_POINTS),
+    lagX: 0, lagY: 0, facing: 0, speed: 0
+  });
+  let fx = freshFx();
 
-    // ambient drifting motes — a cheap per-organ "tissue" texture, purely procedural (no image assets)
-    if (ambientMoteStage !== state.stage || !ambientMotes.length) regenAmbientMotes();
-    const moteTone = STAGE_MOTE_TONE[state.stage] || "mint";
-    ambientMotes.forEach((m) => {
-      const x = m.ax + Math.sin(time * 0.00018 * m.speed + m.phase) * 40;
-      const y = m.ay + Math.cos(time * 0.00013 * m.speed + m.phase) * 28;
-      const spark = state.stage === 3 ? Math.max(0, Math.sin(time * 0.0025 + m.sparkPhase)) : 0.4;
-      ctx.beginPath();
-      ctx.arc(x, y, m.r, 0, Math.PI * 2);
-      ctx.fillStyle = rgba(moteTone, 0.08 + spark * 0.16);
-      ctx.fill();
+  const addRing = (x, y, from, to, life, tone, width = 2) => {
+    fx.rings.push({ x, y, from, to, life, maxLife: life, tone, width });
+  };
+  const addText = (x, y, text, tone, size = 13) => {
+    if (fx.texts.length > 24) fx.texts.shift();
+    fx.texts.push({ x: x + rand(-7, 7), y, text, tone, size, life: 0.85, maxLife: 0.85 });
+  };
+  // a and b are live objects, so the link follows both ends while it fades
+  const addLink = (a, b, kind, tone, life = 0.45) => {
+    fx.links.push({ a, b, kind, tone, life, maxLife: life });
+  };
+  const flashScreen = (tone, amount) => { fx.flash = Math.max(fx.flash, amount); fx.flashTone = tone; };
+  const kickMembrane = (amount) => {
+    for (let i = 0; i < SOFT_POINTS; i += 1) fx.softV[i] += rand(-1, 1) * amount;
+  };
+  const enemyTone = (enemy) => (enemy.hijacked ? "mint" : enemy.type === "nk" ? "coral" : "ivory");
+  const sweepEnemies = () => {
+    enemies = enemies.filter((enemy) => {
+      if (!enemy.marked) return true;
+      fx.ghosts.push({ x: enemy.x, y: enemy.y, r: enemy.r, tone: enemyTone(enemy), spin: enemy.wobble, life: 0.5, maxLife: 0.5 });
+      return false;
     });
   };
 
-  const drawCellBody = (x, y, r, toneA, toneB, spikes, wobble, alpha = 1) => {
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.3, 0, Math.PI * 2);
-    ctx.strokeStyle = rgba(toneA, 0.14 * alpha);
-    ctx.stroke();
+  const updateSoftBody = (dt) => {
+    const moving = state.phase === "running";
+    const speed = moving ? clamp(Math.hypot(player.vx, player.vy) / player.baseSpeed, 0, 1) : 0;
+    fx.speed += (speed - fx.speed) * (1 - Math.exp(-dt * 10));
+    fx.facing = lerpAngle(fx.facing, player.facing, 1 - Math.exp(-dt * 12));
+    const damp = Math.exp(-dt * 8);
+    for (let i = 0; i < SOFT_POINTS; i += 1) {
+      const a = (i / SOFT_POINTS) * TAU;
+      const rel = a - fx.facing;
+      // stretched along the direction of travel, tapering behind
+      const target = fx.speed * (0.17 * Math.cos(2 * rel) + 0.06 * Math.cos(rel))
+        + 0.045 * Math.sin(a * 3 + vt * 2.6) + 0.03 * Math.sin(a * 5 - vt * 1.9);
+      fx.softV[i] = (fx.softV[i] + (target - fx.soft[i]) * 170 * dt) * damp;
+      fx.soft[i] = clamp(fx.soft[i] + fx.softV[i] * dt, -0.4, 0.45);
+    }
+    const follow = 1 - Math.exp(-dt * 7);
+    fx.lagX += ((moving ? -player.vx * 0.026 : 0) - fx.lagX) * follow;
+    fx.lagY += ((moving ? -player.vy * 0.026 : 0) - fx.lagY) * follow;
+  };
 
+  const updateFx = (dt) => {
+    vt += dt;
+    const grow = (o) => { o.vis = Math.min(1, (o.vis || 0) + dt * 3.4); };
+    [nutrients, beacons, traps, decoys, auras, strikes].forEach((list) => list.forEach(grow));
+    const settle = Math.exp(-dt * 9);
+    enemies.forEach((e) => {
+      grow(e);
+      const dx = e.x - (e.px ?? e.x);
+      const dy = e.y - (e.py ?? e.y);
+      if (Math.hypot(dx, dy) > 0.05) {
+        const to = Math.atan2(dy, dx);
+        e.heading = e.heading === undefined ? to : lerpAngle(e.heading, to, 1 - Math.exp(-dt * 8));
+      }
+      e.px = e.x;
+      e.py = e.y;
+      if (e.kx || e.ky) { e.kx *= settle; e.ky *= settle; }
+      if (e.type === "nk") {
+        e.trail = e.trail || [];
+        if (e.dashState === "dash" && !e.hijacked) e.trail.push({ x: e.x, y: e.y });
+        else e.trail.shift();
+        if (e.trail.length > 9) e.trail.shift();
+      }
+    });
+
+    const drag = 0.94 ** (dt * 60);
+    particles.forEach((p) => {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      p.vx *= drag; p.vy *= drag;
+    });
+    particles = particles.filter((p) => p.life > 0);
+    if (particles.length > 420) particles.splice(0, particles.length - 420);
+
+    const age = (list) => list.filter((o) => { o.life -= dt; return o.life > 0; });
+    fx.rings = age(fx.rings);
+    fx.texts = age(fx.texts);
+    fx.links = age(fx.links);
+    fx.ghosts = age(fx.ghosts);
+    fx.flash = Math.max(0, fx.flash - dt * 2.4);
+    fx.storm += ((state.stormActive ? 1 : 0) - fx.storm) * (1 - Math.exp(-dt * 2.5));
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
+    updateSoftBody(dt);
+  };
+
+  /* ---------------------------------------------------------------- */
+  /* Rendering                                                          */
+  /* ---------------------------------------------------------------- */
+  const STAGE_TINT_RGB = { 1: "30, 112, 90", 2: "176, 98, 52", 3: "118, 92, 196" }; // lung / liver / brain
+  const STAGE_LINE_RGB = { 1: "149, 229, 193", 2: "234, 170, 118", 3: "186, 160, 236" };
+  const STAGE_MOTE_TONE = { 1: "mint", 2: "gold", 3: "violet" };
+
+  // soft glows are drawn from one cached sprite per tone — far cheaper than shadowBlur
+  const glowSprites = {};
+  const drawGlow = (x, y, r, tone, alpha) => {
+    let sprite = glowSprites[tone];
+    if (!sprite) {
+      sprite = document.createElement("canvas");
+      sprite.width = 96;
+      sprite.height = 96;
+      const g = sprite.getContext("2d");
+      const grad = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+      grad.addColorStop(0, rgba(tone, 1));
+      grad.addColorStop(0.35, rgba(tone, 0.42));
+      grad.addColorStop(1, rgba(tone, 0));
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 96, 96);
+      glowSprites[tone] = sprite;
+    }
+    const before = ctx.globalAlpha;
+    ctx.globalAlpha = before * alpha;
+    ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = before;
+  };
+
+  // closed smooth curve through n points around (x, y)
+  const blobPts = new Float32Array(96);
+  const blobPath = (x, y, n, radiusAt) => {
+    for (let i = 0; i < n; i += 1) {
+      const a = (i / n) * TAU;
+      const rr = radiusAt(a, i);
+      blobPts[i * 2] = x + Math.cos(a) * rr;
+      blobPts[i * 2 + 1] = y + Math.sin(a) * rr;
+    }
+    const lastI = (n - 1) * 2;
     ctx.beginPath();
-    for (let i = 0; i <= 24; i += 1) {
-      const a = (i / 24) * Math.PI * 2;
-      const bump = spikes ? Math.sin(a * spikes + wobble) * r * 0.08 : 0;
-      const rr = r + bump;
-      const px = x + Math.cos(a) * rr;
-      const py = y + Math.sin(a) * rr;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    ctx.moveTo((blobPts[lastI] + blobPts[0]) / 2, (blobPts[lastI + 1] + blobPts[1]) / 2);
+    for (let i = 0; i < n; i += 1) {
+      const j = ((i + 1) % n) * 2;
+      ctx.quadraticCurveTo(blobPts[i * 2], blobPts[i * 2 + 1], (blobPts[i * 2] + blobPts[j]) / 2, (blobPts[i * 2 + 1] + blobPts[j + 1]) / 2);
     }
     ctx.closePath();
-    ctx.fillStyle = rgba(toneA, 0.22 * alpha);
+  };
+  // stained-membrane look: thin cytoplasm, bright edge
+  const paintMembrane = (x, y, r, tone, alpha = 1, width = 1.6) => {
+    const g = ctx.createRadialGradient(x, y, r * 0.15, x, y, r * 1.15);
+    g.addColorStop(0, rgba(tone, 0.1 * alpha));
+    g.addColorStop(0.65, rgba(tone, 0.17 * alpha));
+    g.addColorStop(1, rgba(tone, 0.46 * alpha));
+    ctx.fillStyle = g;
     ctx.fill();
-    ctx.strokeStyle = rgba(toneA, 0.68 * alpha);
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = rgba(tone, 0.88 * alpha);
+    ctx.lineWidth = width;
     ctx.stroke();
-
+  };
+  const disc = (x, y, r, style) => {
     ctx.beginPath();
-    ctx.arc(x - r * 0.16, y + r * 0.1, r * 0.36, 0, Math.PI * 2);
-    ctx.fillStyle = rgba(toneB, 0.45 * alpha);
+    ctx.arc(x, y, Math.max(0, r), 0, TAU);
+    ctx.fillStyle = style;
     ctx.fill();
+  };
+  const ring = (x, y, r, style, width = 1.5, from = 0, to = TAU) => {
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(0, r), from, to);
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  };
+  const nucleus = (x, y, r, tone, alpha = 1) => {
+    disc(x, y, r, rgba(tone, 0.5 * alpha));
+    ring(x, y, r, rgba(tone, 0.75 * alpha), 1);
+    disc(x - r * 0.25, y - r * 0.2, r * 0.3, rgba(tone, 0.8 * alpha));
+  };
+
+  /* ---- Tissue backdrop: one pre-rendered image per organ ---- */
+  const TISSUE_PAD = 40;
+  let tissue = null;
+  let tissueKey = "";
+  let axons = [];
+  const paintLung = (g, w, h, line) => {
+    // packed alveoli
+    const placed = [];
+    for (let i = 0; i < 1100 && placed.length < 190; i += 1) {
+      const c = { x: rand(0, w), y: rand(0, h), r: rand(15, 60) * (1 - i / 1800) };
+      if (placed.some((p) => dist(p.x, p.y, c.x, c.y) < p.r + c.r + 4)) continue;
+      placed.push(c);
+      const wob = rand(0, TAU);
+      [1, 0.86].forEach((k, layer) => {
+        g.beginPath();
+        for (let s = 0; s <= 40; s += 1) {
+          const a = (s / 40) * TAU;
+          const rr = c.r * k * (1 + 0.05 * Math.sin(a * 3 + wob));
+          g.lineTo(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr);
+        }
+        g.closePath();
+        if (layer === 0) { g.fillStyle = `rgba(${line}, 0.022)`; g.fill(); }
+        g.strokeStyle = `rgba(${line}, ${layer === 0 ? 0.13 : 0.05})`;
+        g.lineWidth = layer === 0 ? 1.2 : 1;
+        g.stroke();
+      });
+    }
+  };
+  const paintLiver = (g, w, h, line) => {
+    // hexagonal lobules around a central vein
+    const s = 62;
+    const stepX = s * Math.sqrt(3);
+    for (let row = -1; row * s * 1.5 < h + s; row += 1) {
+      for (let col = -1; col * stepX < w + stepX; col += 1) {
+        const cx = col * stepX + (row % 2 ? stepX / 2 : 0) + rand(-4, 4);
+        const cy = row * s * 1.5 + rand(-4, 4);
+        g.beginPath();
+        for (let i = 0; i < 6; i += 1) {
+          const a = (i / 6) * TAU + Math.PI / 6;
+          g.lineTo(cx + Math.cos(a) * s * 0.94, cy + Math.sin(a) * s * 0.94);
+        }
+        g.closePath();
+        g.fillStyle = `rgba(${line}, ${rand(0.006, 0.032)})`;
+        g.fill();
+        g.strokeStyle = `rgba(${line}, 0.11)`;
+        g.lineWidth = 1.2;
+        g.stroke();
+        for (let i = 0; i < 14; i += 1) {
+          const a = (i / 14) * TAU + rand(-0.1, 0.1);
+          const mid = a + rand(-0.16, 0.16);
+          g.beginPath();
+          g.moveTo(cx + Math.cos(a) * 11, cy + Math.sin(a) * 11);
+          g.quadraticCurveTo(cx + Math.cos(mid) * s * 0.45, cy + Math.sin(mid) * s * 0.45, cx + Math.cos(a) * s * 0.76, cy + Math.sin(a) * s * 0.76);
+          g.strokeStyle = `rgba(${line}, 0.05)`;
+          g.stroke();
+        }
+        g.beginPath();
+        g.arc(cx, cy, 7, 0, TAU);
+        g.strokeStyle = `rgba(${line}, 0.18)`;
+        g.stroke();
+      }
+    }
+  };
+  const paintBrain = (g, w, h, line) => {
+    // neurons with branching processes; the paths are kept so signals can travel along them
+    const count = Math.round(clamp((w * h) / 42000, 7, 26));
+    for (let n = 0; n < count; n += 1) {
+      const sx = rand(0, w);
+      const sy = rand(0, h);
+      const arms = Math.round(rand(4, 6));
+      for (let k = 0; k < arms; k += 1) {
+        let a = (k / arms) * TAU + rand(-0.4, 0.4);
+        let x = sx;
+        let y = sy;
+        const path = [{ x, y }];
+        const steps = Math.round(rand(8, 16));
+        for (let i = 0; i < steps; i += 1) {
+          a += rand(-0.36, 0.36);
+          const nx = x + Math.cos(a) * 15;
+          const ny = y + Math.sin(a) * 15;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(nx, ny);
+          g.strokeStyle = `rgba(${line}, ${0.17 * (1 - i / (steps * 1.25))})`;
+          g.lineWidth = 2.6 * (1 - i / steps) + 0.6;
+          g.stroke();
+          if (i > 2 && Math.random() < 0.22) {
+            const b = a + (Math.random() < 0.5 ? 0.8 : -0.8);
+            g.beginPath();
+            g.moveTo(nx, ny);
+            g.lineTo(nx + Math.cos(b) * 24, ny + Math.sin(b) * 24);
+            g.lineWidth = 0.8;
+            g.stroke();
+          }
+          x = nx;
+          y = ny;
+          path.push({ x, y });
+        }
+        axons.push(path);
+      }
+      g.beginPath();
+      g.arc(sx, sy, rand(6, 10), 0, TAU);
+      g.fillStyle = `rgba(${line}, 0.15)`;
+      g.fill();
+    }
+  };
+  const buildTissue = (organ) => {
+    const w = W + TISSUE_PAD * 2;
+    const h = H + TISSUE_PAD * 2;
+    tissue = document.createElement("canvas");
+    tissue.width = Math.round(w * DPR);
+    tissue.height = Math.round(h * DPR);
+    const g = tissue.getContext("2d");
+    g.scale(DPR, DPR);
+    g.fillStyle = "#07110f";
+    g.fillRect(0, 0, w, h);
+    const wash = g.createRadialGradient(w * 0.5, h * 0.44, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.66);
+    wash.addColorStop(0, `rgba(${STAGE_TINT_RGB[organ]}, 0.34)`);
+    wash.addColorStop(1, `rgba(${STAGE_TINT_RGB[organ]}, 0.03)`);
+    g.fillStyle = wash;
+    g.fillRect(0, 0, w, h);
+    axons = [];
+    ({ 1: paintLung, 2: paintLiver, 3: paintBrain })[organ](g, w, h, STAGE_LINE_RGB[organ]);
+    // darken the rim so threats entering from the edge stand out
+    const rim = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) * 0.52);
+    rim.addColorStop(0, "rgba(7, 17, 15, 0)");
+    rim.addColorStop(1, "rgba(7, 17, 15, 0.82)");
+    g.fillStyle = rim;
+    g.fillRect(0, 0, w, h);
+  };
+
+  let ambientMotes = [];
+  let ambientMoteKey = "";
+  const regenAmbientMotes = () => {
+    const count = Math.round(22 * (PARTICLE_MULT[settings.particles] ?? 1));
+    ambientMotes = Array.from({ length: count }, () => ({
+      ax: rand(0, W), ay: rand(0, H), r: rand(1, 3.6), depth: rand(0.3, 1),
+      speed: rand(0.6, 1.4), phase: rand(0, TAU)
+    }));
+  };
+  const ensureTissue = () => {
+    const key = `${state.stage}:${W}x${H}@${DPR}`;
+    if (tissueKey !== key) { buildTissue(state.stage); tissueKey = key; }
+    return key;
+  };
+  const drawBackground = () => {
+    const key = ensureTissue();
+    // the tissue shifts slightly against the player's movement
+    const px = reducedMotion ? 0 : -(player.x / W - 0.5) * TISSUE_PAD * 1.4;
+    const py = reducedMotion ? 0 : -(player.y / H - 0.5) * TISSUE_PAD * 1.4;
+    ctx.drawImage(tissue, px - TISSUE_PAD, py - TISSUE_PAD, W + TISSUE_PAD * 2, H + TISSUE_PAD * 2);
+
+    if (state.stage === 3 && axons.length) {
+      for (let i = 0; i < 9; i += 1) {
+        const clock = vt / 1.7 + i * 0.37;
+        const path = axons[(i * 11 + Math.floor(clock) * 7) % axons.length];
+        const at = (clock % 1) * (path.length - 1);
+        const p = path[Math.floor(at)];
+        const q = path[Math.min(path.length - 1, Math.floor(at) + 1)];
+        const f = at % 1;
+        const sx = p.x + (q.x - p.x) * f + px - TISSUE_PAD;
+        const sy = p.y + (q.y - p.y) * f + py - TISSUE_PAD;
+        drawGlow(sx, sy, 11, "violet", 0.7 * Math.sin((clock % 1) * Math.PI));
+        disc(sx, sy, 1.5, rgba("ivory", 0.75 * Math.sin((clock % 1) * Math.PI)));
+      }
+    }
+
+    const moteKey = `${key}:${settings.particles}`;
+    if (ambientMoteKey !== moteKey) { regenAmbientMotes(); ambientMoteKey = moteKey; }
+    const tone = STAGE_MOTE_TONE[state.stage] || "mint";
+    ambientMotes.forEach((m) => {
+      const x = m.ax + Math.sin(vt * 0.18 * m.speed + m.phase) * 40 + px * m.depth;
+      const y = m.ay + Math.cos(vt * 0.13 * m.speed + m.phase) * 28 + py * m.depth;
+      disc(x, y, m.r, rgba(tone, 0.07 + 0.12 * m.depth));
+    });
+
+    if (fx.storm > 0.01) {
+      ctx.fillStyle = rgba("coral", 0.11 * fx.storm);
+      ctx.fillRect(0, 0, W, H);
+      if (!reducedMotion) {
+        ctx.beginPath();
+        for (let i = 0; i < 34; i += 1) {
+          const speed = 380 + (i % 7) * 70;
+          const span = W + 260;
+          const x = ((i * 173.3 + vt * speed) % span) - 130;
+          const y = ((i * 97.7 + vt * speed * 0.34) % (H + 80)) - 40;
+          const len = 26 + (i % 5) * 12;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - len, y - len * 0.34);
+        }
+        ctx.strokeStyle = rgba("coral", 0.2 * fx.storm);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    }
+  };
+
+  /* ---- Player ---- */
+  const drawPlayerCell = (x, y, r, tone, alpha = 1) => {
+    drawGlow(x, y, r * 3, tone, 0.26 * alpha);
+    blobPath(x, y, SOFT_POINTS, (_a, i) => r * (1 + fx.soft[i]));
+    paintMembrane(x, y, r, tone, alpha, 2);
+    // organelles drift around the nucleus
+    for (let i = 0; i < 5; i += 1) {
+      const a = i * 1.9 + vt * (0.35 + i * 0.05);
+      const d = r * (0.56 + 0.12 * Math.sin(vt * 1.3 + i * 2));
+      disc(x + Math.cos(a) * d + fx.lagX * 0.5, y + Math.sin(a) * d + fx.lagY * 0.5, r * 0.075, rgba("ivory", 0.62 * alpha));
+    }
+    // irregular nucleus, dragged a little behind the membrane
+    const nx = x + fx.lagX - r * 0.08;
+    const ny = y + fx.lagY + r * 0.05;
+    blobPath(nx, ny, 10, (a) => r * 0.42 * (1 + 0.13 * Math.sin(a * 2 + vt * 0.9) + 0.09 * Math.sin(a * 3 - vt * 0.7)));
+    ctx.fillStyle = rgba("coral", 0.62 * alpha);
+    ctx.fill();
+    ctx.strokeStyle = rgba("coral", 0.95 * alpha);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    disc(nx - r * 0.1, ny - r * 0.08, r * 0.12, rgba("ivory", 0.55 * alpha));
+  };
+
+  // membrane broken into arcs that fly apart; shared by enemy deaths and the player's lysis
+  const drawRupture = (x, y, r, tone, p, spin, pieces) => {
+    const spread = r * (1 + easeOut(p) * 1.5);
+    const alpha = 1 - p;
+    drawGlow(x, y, r * (1.4 + p * 1.8), tone, 0.4 * alpha);
+    ctx.beginPath();
+    for (let i = 0; i < pieces; i += 1) {
+      const a = (i / pieces) * TAU + spin + p * 0.7;
+      const cx = x + Math.cos(a) * (spread - r);
+      const cy = y + Math.sin(a) * (spread - r);
+      const half = (Math.PI / pieces) * 0.72 * (1 - p * 0.5);
+      ctx.moveTo(cx + Math.cos(a - half) * r, cy + Math.sin(a - half) * r);
+      ctx.arc(cx, cy, r, a - half, a + half);
+    }
+    ctx.strokeStyle = rgba(tone, 0.95 * alpha);
+    ctx.lineWidth = 2.2 * alpha + 0.4;
+    ctx.stroke();
   };
 
   const drawPlayer = () => {
+    if (state.phase === "dying" || (state.phase === "gameover" && state.deathCause === "immune")) {
+      const p = state.phase === "dying" ? clamp(state.dyingTimer / DYING_DURATION, 0, 1) : 1;
+      if (p < 0.28) {
+        const swell = 1 + easeOut(p / 0.28) * 0.5;
+        drawPlayerCell(player.x + rand(-1.5, 1.5), player.y + rand(-1.5, 1.5), player.r * swell, "coral");
+      } else {
+        const q = clamp((p - 0.28) / 0.72, 0, 1);
+        if (q < 1) {
+          drawRupture(player.x, player.y, player.r * 1.5, "mint", q, 0.3, 9);
+          disc(player.x, player.y, player.r * 0.42 * (1 - q), rgba("coral", 0.8 * (1 - q)));
+        }
+      }
+      return;
+    }
+
     playerTrail.forEach((p) => {
-      const a = clamp(p.life / p.maxLife, 0, 1) * 0.16;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, player.r * 0.8, 0, Math.PI * 2);
-      ctx.fillStyle = rgba("mint", a);
-      ctx.fill();
+      const k = clamp(p.life / p.maxLife, 0, 1);
+      disc(p.x, p.y, player.r * (0.35 + 0.45 * k), rgba("mint", 0.1 * k));
     });
 
-    const flashed = player.hitFlash > 0 && Math.floor(player.hitFlash * 20) % 2 === 0;
-    const tone = flashed ? "coral" : "mint";
-    const speedMag = Math.hypot(player.vx, player.vy);
-    const stretch = clamp(speedMag / player.baseSpeed, 0, 1) * 0.22;
-    const breathe = speedMag < 4 ? Math.sin(state.t * 2.2) * 0.04 : 0;
+    const hit = clamp(player.hitFlash / 0.35, 0, 1);
     ctx.save();
-    if (player.invuln > 0) ctx.globalAlpha = 0.75;
-    if (stretch > 0.01) {
-      ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.rotate(player.facing);
-      ctx.scale(1 + stretch, 1 - stretch * 0.7);
-      drawCellBody(0, 0, player.r, tone, "coral", 6, state.t * 4);
-      ctx.restore();
-    } else {
-      drawCellBody(player.x, player.y, player.r * (1 + breathe), tone, "coral", 6, state.t * 4);
+    if (player.invuln > 0) ctx.globalAlpha = 0.78 + 0.22 * Math.sin(vt * 32);
+    drawPlayerCell(player.x, player.y, player.r * (1 + hit * 0.1), hit > 0.35 ? "coral" : "mint");
+    ctx.restore();
+
+    if (player.hp / player.maxHp < 0.3) {
+      const beat = (vt * 1.5) % 1;
+      ring(player.x, player.y, player.r + 5 + beat * 16, rgba("coral", 0.55 * (1 - beat)), 1.6);
     }
-    if (player.shield > 0) {
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.r + 6, 0, Math.PI * 2);
-      ctx.strokeStyle = rgba("ivory", 0.55);
-      ctx.lineWidth = 2;
-      ctx.stroke();
+    for (let i = 0; i < player.shield; i += 1) {
+      const rr = player.r + 8 + i * 5;
+      const dir = i % 2 ? -1 : 1;
+      for (let k = 0; k < 3; k += 1) {
+        const from = vt * 0.9 * dir + (k / 3) * TAU;
+        ring(player.x, player.y, rr, rgba("ivory", 0.8), 2, from, from + 1.7);
+      }
     }
     if (player.evadeFlash > 0) {
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.r + 10, 0, Math.PI * 2);
-      ctx.strokeStyle = rgba("gold", clamp(player.evadeFlash / 0.6, 0, 1));
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      const p = 1 - clamp(player.evadeFlash / 0.6, 0, 1);
+      ring(player.x, player.y, player.r + 6 + easeOut(p) * 22, rgba("gold", 1 - p), 2.4 * (1 - p) + 0.4);
     }
-    ctx.restore();
   };
 
   const drawDecoy = (d) => {
+    const left = clamp(d.life / d.maxLife, 0, 1);
+    const r = d.r * popIn(d.vis);
     ctx.save();
-    ctx.globalAlpha = clamp(d.life / d.maxLife + 0.2, 0.3, 1);
-    drawCellBody(d.x, d.y, d.r, "mint", "ivory", 5, state.t * 5);
-    ctx.setLineDash([3, 4]);
-    ctx.beginPath();
-    ctx.arc(d.x, d.y, d.r + 5, 0, Math.PI * 2);
-    ctx.strokeStyle = rgba("mint", 0.4);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.globalAlpha = clamp(left * 3 + 0.25, 0.3, 0.9);
+    drawGlow(d.x, d.y, r * 2.3, "mint", 0.16);
+    blobPath(d.x, d.y, 12, (a) => r * (1 + 0.07 * Math.sin(a * 3 + vt * 3) + 0.04 * Math.sin(a * 5 - vt * 2)));
+    paintMembrane(d.x, d.y, r, "mint", 0.8, 1.4);
+    nucleus(d.x, d.y, r * 0.34, "ivory", 0.7);
+    // remaining lifetime
+    ring(d.x, d.y, r + 5, rgba("mint", 0.5), 1.4, -Math.PI / 2, -Math.PI / 2 + TAU * left);
     ctx.restore();
   };
 
-  const drawEnemy = (enemy) => {
-    if (enemy.hijacked) {
-      ctx.save();
-      ctx.globalAlpha = 0.6 + Math.sin(state.t * 8) * 0.15;
-      drawCellBody(enemy.x, enemy.y, enemy.r, "mint", "mint", 4, enemy.wobble);
-      ctx.restore();
-      return;
+  /* ---- Immune cells ---- */
+  const drawTCell = (e, x, y, tone, core) => {
+    const alpha = e.exhausted ? 0.5 : 1;
+    const r = e.r * popIn(e.vis) * (e.exhausted ? 0.9 : 1);
+    const heading = e.heading ?? 0;
+    drawGlow(x, y, r * 2.3, e.buffTimer > 0 ? "gold" : tone, (e.buffTimer > 0 ? 0.42 : 0.15) * alpha);
+    // receptors, retracted once exhausted
+    const n = 9;
+    const reach = r * (e.exhausted ? 0.16 : 0.36);
+    ctx.beginPath();
+    for (let i = 0; i < n; i += 1) {
+      const a = (i / n) * TAU + e.wobble * 0.16;
+      ctx.moveTo(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95);
+      ctx.lineTo(x + Math.cos(a) * (r + reach), y + Math.sin(a) * (r + reach));
     }
-    const buffed = enemy.buffTimer > 0;
-    if (enemy.type === "t") {
-      const alpha = enemy.exhausted ? 0.55 : 1;
-      drawCellBody(enemy.x, enemy.y, enemy.r, "ivory", "coral", 8, enemy.wobble, alpha);
-      if (buffed) {
-        ctx.beginPath();
-        ctx.arc(enemy.x, enemy.y, enemy.r + 6, 0, Math.PI * 2);
-        ctx.strokeStyle = rgba("gold", 0.5);
-        ctx.stroke();
-      }
-    } else if (enemy.type === "nk") {
-      const glow = enemy.dashState === "windup" ? 0.9 : enemy.dashState === "dash" ? 0.5 : 0.25;
-      ctx.save();
-      if (enemy.dashState === "windup" && Math.floor(state.t * 12) % 2 === 0) ctx.globalAlpha = 0.55;
-      drawCellBody(enemy.x, enemy.y, enemy.r, "coral", "ivory", 5, enemy.wobble);
-      ctx.beginPath();
-      ctx.arc(enemy.x, enemy.y, enemy.r + 5, 0, Math.PI * 2);
-      ctx.strokeStyle = rgba("coral", glow * 0.4);
-      ctx.stroke();
-      ctx.restore();
-    } else if (enemy.type === "mac") {
-      drawCellBody(enemy.x, enemy.y, enemy.r, "ivory", "ivory", 3, enemy.wobble * 0.6);
-      if (enemy.engulf > 0) {
-        ctx.beginPath();
-        ctx.arc(enemy.x, enemy.y, enemy.r * (0.4 + enemy.engulf * 0.6), 0, Math.PI * 2);
-        ctx.fillStyle = rgba("coral", 0.28);
-        ctx.fill();
-      }
-      if (enemy.presentTimer > 0) {
-        ctx.beginPath();
-        ctx.arc(enemy.x, enemy.y, enemy.r + 8 + (1.4 - enemy.presentTimer) * 20, 0, Math.PI * 2);
-        ctx.strokeStyle = rgba("gold", enemy.presentTimer / 1.4 * 0.6);
-        ctx.stroke();
+    ctx.strokeStyle = rgba(tone, 0.6 * alpha);
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i < n; i += 1) {
+      const a = (i / n) * TAU + e.wobble * 0.16;
+      const tx = x + Math.cos(a) * (r + reach);
+      const ty = y + Math.sin(a) * (r + reach);
+      ctx.moveTo(tx + 1.7, ty);
+      ctx.arc(tx, ty, 1.7, 0, TAU);
+    }
+    ctx.fillStyle = rgba(e.buffTimer > 0 ? "gold" : tone, 0.95 * alpha);
+    ctx.fill();
+    blobPath(x, y, 12, (a) => r * (1 + 0.045 * Math.sin(a * 3 + e.wobble)));
+    paintMembrane(x, y, r, tone, alpha, 1.5);
+    nucleus(x - Math.cos(heading) * r * 0.14, y - Math.sin(heading) * r * 0.14, r * 0.5, core, alpha);
+    // lytic granules gather on the side facing the target
+    if (!e.exhausted) {
+      for (let i = -1; i <= 1; i += 1) {
+        const a = heading + i * 0.42;
+        disc(x + Math.cos(a) * r * 0.72, y + Math.sin(a) * r * 0.72, 1.4, rgba(core, 0.95));
       }
     }
   };
 
-  const drawBeacon = (b) => {
-    const pulse = clamp(1 - b.pulseTimer / 3.2, 0, 1);
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r + pulse * 30, 0, Math.PI * 2);
-    ctx.strokeStyle = rgba("gold", (1 - pulse) * 0.4);
-    ctx.stroke();
-    ctx.beginPath();
-    for (let i = 0; i < 6; i += 1) {
-      const a = (i / 6) * Math.PI * 2 + state.t;
-      const px = b.x + Math.cos(a) * b.r;
-      const py = b.y + Math.sin(a) * b.r;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  const drawNK = (e, x, y) => {
+    const r = e.r * popIn(e.vis);
+    const winding = e.dashState === "windup";
+    const dashing = e.dashState === "dash";
+    (e.trail || []).forEach((p, i, list) => {
+      const k = (i + 1) / list.length;
+      disc(p.x, p.y, r * (0.4 + 0.5 * k), rgba("coral", 0.15 * k));
+    });
+    let scale = 1;
+    if (winding) {
+      const p = clamp(1 - e.dashTimer / 0.35, 0, 1);
+      scale = 1 - 0.2 * p;
+      ring(x, y, r + 5 + (1 - p) * 22, rgba("coral", 0.3 + 0.65 * p), 2);
+      if (e.aimX !== undefined) {
+        const a = Math.atan2(e.aimY - y, e.aimX - x);
+        const lane = 126; // 300 px/s for 0.42 s
+        const g = ctx.createLinearGradient(x, y, x + Math.cos(a) * lane, y + Math.sin(a) * lane);
+        g.addColorStop(0, rgba("coral", 0.5 * p));
+        g.addColorStop(1, rgba("coral", 0));
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        ctx.lineTo(x + Math.cos(a) * lane, y + Math.sin(a) * lane);
+        ctx.strokeStyle = g;
+        ctx.lineWidth = r * 1.3;
+        ctx.stroke();
+      }
     }
-    ctx.closePath();
-    ctx.fillStyle = rgba("gold", 0.28);
+    drawGlow(x, y, r * 2.6, "coral", winding ? 0.55 : dashing ? 0.45 : 0.2);
+    ctx.save();
+    ctx.translate(x, y);
+    if (dashing) {
+      const a = Math.atan2(e.dashVY, e.dashVX);
+      ctx.rotate(a);
+      ctx.scale(1.4, 0.76);
+    } else {
+      ctx.rotate(e.wobble * 0.22);
+    }
+    blobPath(0, 0, 20, (_a, i) => r * scale * (i % 4 === 0 ? 1.52 : i % 2 === 0 ? 0.86 : 0.98));
+    paintMembrane(0, 0, r, "coral", 1, 1.5);
+    nucleus(0, 0, r * 0.4, "ivory", 0.9);
+    ctx.restore();
+  };
+
+  const drawMacrophage = (e, x, y) => {
+    const r = e.r * popIn(e.vis);
+    const w = e.wobble;
+    const heading = e.heading ?? 0;
+    const engulf = clamp(e.engulf / 0.9, 0, 1);
+    drawGlow(x, y, r * 2, engulf > 0 ? "coral" : "ivory", 0.12 + engulf * 0.3);
+    // pseudopods: slow lobes that reach forward while engulfing
+    blobPath(x, y, 24, (a) => r * (0.96 + 0.1 * Math.sin(a * 2 + w * 0.55) + 0.075 * Math.sin(a * 3 - w * 0.4)
+      + 0.05 * Math.sin(a * 5 + w * 0.7) + (0.08 + engulf * 0.42) * Math.max(0, Math.cos(a - heading)) ** 3));
+    paintMembrane(x, y, r, "ivory", 0.92, 1.8);
+    [[0.5, 1.9, 0.17], [0.42, 3.1, 0.13], [0.55, 4.3, 0.15], [0.36, 5.4, 0.1]].forEach(([d, a, size]) => {
+      ring(x + Math.cos(a + w * 0.08) * r * d, y + Math.sin(a + w * 0.08) * r * d, r * size, rgba("ivory", 0.42), 1.1);
+    });
+    // kidney-shaped nucleus
+    const nx = x - Math.cos(heading) * r * 0.2;
+    const ny = y - Math.sin(heading) * r * 0.2;
+    blobPath(nx, ny, 14, (a) => r * 0.38 * (1 - 0.42 * Math.max(0, Math.cos(a - heading)) ** 2));
+    ctx.fillStyle = rgba("ivory", 0.5);
     ctx.fill();
-    ctx.strokeStyle = rgba("gold", 0.75);
-    ctx.lineWidth = 1.5;
+    if (engulf > 0) ring(x, y, r + 8, rgba("coral", 0.9), 3, -Math.PI / 2, -Math.PI / 2 + TAU * engulf);
+    if (e.presentTimer > 0) {
+      const p = 1 - clamp(e.presentTimer / 1.4, 0, 1);
+      ring(x, y, r + 6 + easeOut(p) * 60, rgba("gold", 0.8 * (1 - p)), 2.4 * (1 - p) + 0.4);
+    }
+  };
+
+  const drawEnemy = (e) => {
+    const x = e.x + (e.kx || 0);
+    const y = e.y + (e.ky || 0);
+    if (e.hijacked) {
+      drawTCell(e, x, y, "mint", "mint");
+      const total = e.hijackTotal || 5;
+      ring(x, y, e.r + 10, rgba("mint", 0.85), 2, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(e.hijackTimer / total, 0, 1));
+      return;
+    }
+    if (e.type === "t") drawTCell(e, x, y, "ivory", "coral");
+    else if (e.type === "nk") drawNK(e, x, y);
+    else drawMacrophage(e, x, y);
+    if (e.stun > 0) {
+      for (let i = 0; i < 3; i += 1) {
+        const a = vt * 5 + (i / 3) * TAU;
+        disc(x + Math.cos(a) * (e.r + 7), y + Math.sin(a) * (e.r + 7) * 0.45 - e.r * 0.5, 1.8, rgba("mint", 0.9));
+      }
+    }
+  };
+
+  /* ---- Field objects ---- */
+  const drawBeacon = (b) => {
+    const r = b.r * popIn(b.vis);
+    const alpha = clamp(b.life / 1.2, 0, 1);
+    const since = 3.2 - b.pulseTimer;
+    // ring travels to the real reach of the buff
+    if (since < 0.9) {
+      const p = since / 0.9;
+      ring(b.x, b.y, r + easeOut(p) * (190 - r), rgba("gold", 0.6 * (1 - p) * alpha), 2.6 * (1 - p) + 0.6);
+    }
+    drawGlow(b.x, b.y, r * 3, "gold", 0.28 * alpha);
+    // dendrites
+    ctx.beginPath();
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * TAU + vt * 0.25;
+      const bend = a + Math.sin(vt * 1.6 + i * 1.7) * 0.28;
+      const tip = r * (1.75 + 0.22 * Math.sin(vt * 2 + i));
+      const mx = b.x + Math.cos(bend) * r * 1.25;
+      const my = b.y + Math.sin(bend) * r * 1.25;
+      ctx.moveTo(b.x + Math.cos(a) * r * 0.7, b.y + Math.sin(a) * r * 0.7);
+      ctx.lineTo(mx, my);
+      ctx.lineTo(b.x + Math.cos(bend + 0.2) * tip, b.y + Math.sin(bend + 0.2) * tip);
+      ctx.moveTo(mx, my);
+      ctx.lineTo(b.x + Math.cos(bend - 0.26) * tip * 0.94, b.y + Math.sin(bend - 0.26) * tip * 0.94);
+    }
+    ctx.strokeStyle = rgba("gold", 0.8 * alpha);
+    ctx.lineWidth = 1.6;
     ctx.stroke();
+    blobPath(b.x, b.y, 12, (a) => r * (0.82 + 0.06 * Math.sin(a * 4 + vt * 2)));
+    paintMembrane(b.x, b.y, r, "gold", alpha, 1.6);
+    nucleus(b.x, b.y, r * 0.34, "gold", alpha);
   };
 
   const drawTrap = (tr) => {
-    const pulse = Math.sin(tr.phase) * 0.25 + 1;
+    const r = tr.r * popIn(tr.vis) * (1 + 0.1 * Math.sin(tr.phase));
+    drawGlow(tr.x, tr.y, r * 2.4, "violet", 0.34);
+    ctx.save();
+    ctx.translate(tr.x, tr.y);
+    ctx.rotate(tr.phase * 0.35);
     ctx.beginPath();
-    for (let i = 0; i < 5; i += 1) {
-      const a = (i / 5) * Math.PI * 2 + tr.phase * 0.5;
-      const spike = i % 2 === 0 ? tr.r * pulse : tr.r * pulse * 0.45;
-      const px = tr.x + Math.cos(a) * spike;
-      const py = tr.y + Math.sin(a) * spike;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    for (let i = 0; i < 12; i += 1) {
+      const a = (i / 12) * TAU;
+      const rr = i % 2 === 0 ? r : r * 0.5;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
     }
     ctx.closePath();
-    ctx.fillStyle = rgba("violet", 0.4);
+    ctx.fillStyle = rgba("violet", 0.42);
     ctx.fill();
-    ctx.strokeStyle = rgba("coral", 0.75);
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = rgba("coral", 0.9);
+    ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(tr.x, tr.y, tr.r * pulse + 5, 0, Math.PI * 2);
-    ctx.strokeStyle = rgba("violet", 0.22);
-    ctx.stroke();
+    disc(0, 0, r * 0.24, rgba("coral", 0.9));
+    ctx.restore();
   };
 
   const drawStrike = (s) => {
+    const R = TARGETED_RADIUS;
     if (s.phase === "track") {
-      const alpha = 0.35 + Math.sin(state.t * 14) * 0.15;
+      const p = clamp(1 - s.timer / TARGETED_TRACK, 0, 1);
+      ring(s.x, s.y, R, rgba("violet", 0.35), 1.4);
+      ring(s.x, s.y, R * (1 + (1 - easeOut(p)) * 0.9), rgba("violet", 0.25 + 0.5 * p), 1.6);
+      for (let i = 0; i < 4; i += 1) {
+        const a = (i / 4) * TAU + (1 - easeOut(p)) * 2.4;
+        ring(s.x, s.y, R + 7, rgba("violet", 0.95), 3, a - 0.24, a + 0.24);
+      }
       ctx.beginPath();
-      ctx.arc(s.x, s.y, TARGETED_RADIUS, 0, Math.PI * 2);
-      ctx.strokeStyle = rgba("violet", alpha);
-      ctx.setLineDash([5, 5]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.moveTo(s.x - TARGETED_RADIUS - 8, s.y);
-      ctx.lineTo(s.x - TARGETED_RADIUS + 8, s.y);
-      ctx.moveTo(s.x + TARGETED_RADIUS - 8, s.y);
-      ctx.lineTo(s.x + TARGETED_RADIUS + 8, s.y);
-      ctx.moveTo(s.x, s.y - TARGETED_RADIUS - 8);
-      ctx.lineTo(s.x, s.y - TARGETED_RADIUS + 8);
-      ctx.moveTo(s.x, s.y + TARGETED_RADIUS - 8);
-      ctx.lineTo(s.x, s.y + TARGETED_RADIUS + 8);
-      ctx.strokeStyle = rgba("violet", 0.7);
-      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i += 1) {
+        const a = (i / 4) * TAU;
+        ctx.moveTo(s.x + Math.cos(a) * R * 0.34, s.y + Math.sin(a) * R * 0.34);
+        ctx.lineTo(s.x + Math.cos(a) * R * 0.92, s.y + Math.sin(a) * R * 0.92);
+      }
+      ctx.strokeStyle = rgba("violet", 0.35);
+      ctx.lineWidth = 1;
       ctx.stroke();
     } else if (s.phase === "lock") {
-      const flashOn = Math.floor(state.t * 20) % 2 === 0;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, TARGETED_RADIUS, 0, Math.PI * 2);
-      ctx.strokeStyle = rgba("violet", flashOn ? 0.9 : 0.4);
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+      // the inner disc closes in on the moment of impact
+      const p = clamp(1 - s.timer / TARGETED_LOCK, 0, 1);
+      disc(s.x, s.y, R, rgba("violet", 0.1 + 0.16 * p));
+      ring(s.x, s.y, R, rgba("violet", 1), 3);
+      ring(s.x, s.y, R * (1 - p), rgba("ivory", 0.9), 2);
+      drawGlow(s.x, s.y, 26 + 22 * p, "violet", 0.5 + 0.5 * p);
     } else {
-      const alpha = clamp(s.timer / 0.6, 0, 1);
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, TARGETED_RADIUS * (1.4 - alpha * 0.4), 0, Math.PI * 2);
-      ctx.fillStyle = rgba("violet", alpha * 0.25);
-      ctx.fill();
-      ctx.strokeStyle = rgba("violet", alpha * 0.7);
-      ctx.stroke();
+      const p = 1 - clamp(s.timer / 0.6, 0, 1);
+      drawGlow(s.x, s.y, R * (1.3 + p * 0.5), "violet", 0.9 * (1 - p));
+      disc(s.x, s.y, R * (1 - p) * 0.8, rgba("ivory", 0.4 * (1 - p)));
+      ring(s.x, s.y, R * (0.5 + easeOut(p) * 0.9), rgba("violet", 1 - p), 7 * (1 - p) + 0.5);
     }
   };
 
   const drawAura = (a) => {
     const inside = dist(player.x, player.y, a.x, a.y) < a.r;
+    const alpha = Math.min(a.vis ?? 1, clamp(a.life / 1.5, 0, 1));
+    const R = a.r * (0.7 + 0.3 * easeOut(a.vis ?? 1));
+    const tone = a.kind === "caf" ? "rose" : "ivory";
+    const g = ctx.createRadialGradient(a.x, a.y, R * 0.1, a.x, a.y, R);
+    g.addColorStop(0, rgba(tone, (inside ? 0.24 : 0.14) * alpha));
+    g.addColorStop(1, rgba(tone, 0.03 * alpha));
+    disc(a.x, a.y, R, g);
     if (a.kind === "caf") {
-      ctx.beginPath();
-      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-      ctx.fillStyle = rgba("rose", inside ? 0.14 : 0.09);
-      ctx.fill();
-      ctx.setLineDash([4, 6]);
-      ctx.strokeStyle = rgba("rose", 0.4);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      for (let i = 0; i < 5; i += 1) {
-        const ang = (i / 5) * Math.PI * 2 + state.t * 0.3;
-        const px = a.x + Math.cos(ang) * a.r * 0.5;
-        const py = a.y + Math.sin(ang) * a.r * 0.5;
-        drawCellBody(px, py, 9, "rose", "rose", 4, state.t * 3 + i);
+      ring(a.x, a.y, R, rgba("rose", (inside ? 0.9 : 0.5) * alpha), inside ? 2 : 1.3);
+      if (inside) {
+        const beat = (vt * 0.8) % 1;
+        ring(a.x, a.y, R * (1 - beat), rgba("rose", 0.35 * beat * alpha), 1.4);
+      }
+      // spindle-shaped fibroblasts
+      for (let i = 0; i < 6; i += 1) {
+        const ang = (i / 6) * TAU + vt * 0.22;
+        ctx.save();
+        ctx.translate(a.x + Math.cos(ang) * R * 0.62, a.y + Math.sin(ang) * R * 0.62);
+        ctx.rotate(ang + Math.PI / 2 + Math.sin(vt + i) * 0.15);
+        ctx.beginPath();
+        ctx.moveTo(-21, 0);
+        ctx.quadraticCurveTo(0, -10, 21, 0);
+        ctx.quadraticCurveTo(0, 10, -21, 0);
+        ctx.fillStyle = rgba("rose", 0.3 * alpha);
+        ctx.fill();
+        ctx.strokeStyle = rgba("rose", 0.85 * alpha);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        disc(0, 0, 3, rgba("rose", 0.95 * alpha));
+        ctx.restore();
       }
     } else {
+      // tangled chromatin fibres
       ctx.beginPath();
-      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-      ctx.fillStyle = rgba("ivory", inside ? 0.08 : 0.05);
-      ctx.fill();
-      ctx.strokeStyle = rgba("ivory", 0.3);
-      ctx.stroke();
-      ctx.strokeStyle = rgba("ivory", 0.22);
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 7; i += 1) {
-        const ang1 = (i / 7) * Math.PI * 2;
-        const ang2 = ((i + 3) / 7) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(a.x + Math.cos(ang1) * a.r * 0.85, a.y + Math.sin(ang1) * a.r * 0.85);
-        ctx.lineTo(a.x + Math.cos(ang2) * a.r * 0.85, a.y + Math.sin(ang2) * a.r * 0.85);
-        ctx.stroke();
+      for (let i = 0; i < 17; i += 1) {
+        const a1 = i * 2.399;
+        const a2 = a1 + 1.7 + (i % 4) * 0.42;
+        const sway = Math.sin(vt * 0.8 + i) * 9;
+        ctx.moveTo(a.x + Math.cos(a1) * R * 0.97, a.y + Math.sin(a1) * R * 0.97);
+        ctx.quadraticCurveTo(a.x + Math.cos(i * 1.3) * R * 0.32 + sway, a.y + Math.sin(i * 1.3) * R * 0.32 - sway,
+          a.x + Math.cos(a2) * R * 0.97, a.y + Math.sin(a2) * R * 0.97);
       }
+      ctx.strokeStyle = rgba("ivory", (inside ? 0.34 : 0.22) * alpha);
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      for (let i = 0; i < 14; i += 1) {
+        const d = R * (0.25 + ((i * 37) % 65) / 100);
+        disc(a.x + Math.cos(i * 2.1) * d, a.y + Math.sin(i * 2.1) * d, 1.9, rgba("ivory", 0.5 * alpha));
+      }
+      ring(a.x, a.y, R, rgba("ivory", 0.35 * alpha), 1.2);
     }
   };
 
+  let hazardStripes = null;
+  const stripeFill = () => {
+    if (!hazardStripes) {
+      const c = document.createElement("canvas");
+      c.width = 16;
+      c.height = 16;
+      const g = c.getContext("2d");
+      g.strokeStyle = rgba("coral", 1);
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(-4, 12); g.lineTo(12, -4);
+      g.moveTo(4, 20); g.lineTo(20, 4);
+      g.stroke();
+      hazardStripes = ctx.createPattern(c, "repeat");
+    }
+    return hazardStripes;
+  };
   const drawHazard = (hz) => {
     if (hz.phase === "warn") {
-      ctx.beginPath();
-      ctx.setLineDash([6, 6]);
-      ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2);
-      ctx.strokeStyle = rgba("coral", 0.55);
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.setLineDash([]);
+      // the filled disc reaches the outline exactly when the pulse goes off
+      const p = clamp(1 - hz.timer / 1.1, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = 0.07 + 0.1 * p;
+      disc(hz.x, hz.y, hz.r, stripeFill());
+      ctx.restore();
+      disc(hz.x, hz.y, hz.r * p, rgba("coral", 0.09 + 0.07 * p));
+      ring(hz.x, hz.y, hz.r * p, rgba("coral", 0.45), 1.4);
+      ctx.save();
+      ctx.setLineDash([12, 9]);
+      ctx.lineDashOffset = -vt * 34;
+      ring(hz.x, hz.y, hz.r, rgba("coral", 0.6 + 0.35 * p), 2.2);
+      ctx.restore();
     } else if (hz.phase === "burst") {
-      ctx.beginPath();
-      ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2);
-      ctx.fillStyle = rgba("coral", 0.32);
-      ctx.fill();
-      ctx.strokeStyle = rgba("coral", 0.7);
-      ctx.stroke();
+      const p = clamp(1 - hz.timer / 0.4, 0, 1);
+      const g = ctx.createRadialGradient(hz.x, hz.y, 0, hz.x, hz.y, hz.r);
+      g.addColorStop(0, rgba("ivory", 0.3 * (1 - p)));
+      g.addColorStop(0.45, rgba("coral", 0.42 * (1 - p * 0.6)));
+      g.addColorStop(1, rgba("coral", 0.24 * (1 - p * 0.5)));
+      disc(hz.x, hz.y, hz.r, g);
+      ring(hz.x, hz.y, hz.r * (0.25 + 0.75 * easeOut(p)), rgba("ivory", 0.8 * (1 - p)), 9 * (1 - p) + 1);
+      ring(hz.x, hz.y, hz.r, rgba("coral", 0.95), 2.4);
     } else {
-      const alpha = clamp((hz.timer + 0.6) / 0.6, 0, 1) * 0.25;
-      ctx.beginPath();
-      ctx.arc(hz.x, hz.y, hz.r * 1.15, 0, Math.PI * 2);
-      ctx.strokeStyle = rgba("coral", alpha);
-      ctx.stroke();
+      const p = 1 - clamp(hz.timer / 0.6, 0, 1);
+      disc(hz.x, hz.y, hz.r, rgba("coral", 0.12 * (1 - p)));
+      ring(hz.x, hz.y, hz.r * (1 + 0.08 * easeOut(p)), rgba("coral", 0.6 * (1 - p)), 2 * (1 - p) + 0.3);
     }
   };
 
+  // clonal expansion: two daughter cells pulling apart
   const drawClonePending = (c) => {
-    const alpha = clamp(1 - c.timer / 1.1, 0, 1);
-    ctx.beginPath();
-    ctx.setLineDash([4, 4]);
-    ctx.arc(c.x, c.y, 14 + (1 - alpha) * 10, 0, Math.PI * 2);
-    ctx.strokeStyle = rgba("coral", 0.5 * alpha + 0.15);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    const p = clamp(1 - c.timer / 1.1, 0, 1);
+    const gap = easeInOut(p) * 9;
+    drawGlow(c.x, c.y, 30, "coral", 0.35 * p);
+    [-1, 1].forEach((side) => {
+      blobPath(c.x + side * gap, c.y, 10, () => 6 + 5 * p);
+      paintMembrane(c.x + side * gap, c.y, 10, "ivory", 0.25 + 0.6 * p, 1.2);
+    });
+    ring(c.x, c.y, 24, rgba("coral", 0.75), 1.8, -Math.PI / 2, -Math.PI / 2 + TAU * p);
   };
 
   const drawNutrient = (n) => {
     const tone = n.big ? "gold" : "mint";
-    const pulse = Math.sin(n.phase) * (n.big ? 0.18 : 0.3) + 1;
-    ctx.beginPath();
-    ctx.arc(n.x, n.y, n.r * pulse, 0, Math.PI * 2);
-    ctx.fillStyle = rgba(tone, 0.85);
+    const r = n.r * popIn(n.vis) * (1 + 0.12 * Math.sin(n.phase));
+    drawGlow(n.x, n.y, r * 3.4, tone, 0.42);
+    if (dist(player.x, player.y, n.x, n.y) < player.magnetR) {
+      const a = Math.atan2(n.y - player.y, n.x - player.x);
+      ctx.beginPath();
+      ctx.moveTo(n.x, n.y);
+      ctx.lineTo(n.x + Math.cos(a) * 16, n.y + Math.sin(a) * 16);
+      ctx.strokeStyle = rgba(tone, 0.5);
+      ctx.lineWidth = r;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.lineCap = "butt";
+    }
+    // hexagon: a glucose ring
+    const hex = (x, y, rr) => {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i += 1) {
+        const a = (i / 6) * TAU + n.phase * 0.22;
+        if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      ctx.closePath();
+    };
+    hex(n.x, n.y, r * 1.12);
+    ctx.fillStyle = rgba(tone, 0.92);
     ctx.fill();
-    ctx.beginPath();
-    ctx.arc(n.x, n.y, n.r * pulse + (n.big ? 7 : 4), 0, Math.PI * 2);
-    ctx.strokeStyle = rgba(tone, n.big ? 0.4 : 0.22);
-    ctx.lineWidth = n.big ? 1.6 : 1;
-    ctx.stroke();
+    if (n.big) {
+      hex(n.x, n.y, r * 1.8);
+      ctx.strokeStyle = rgba(tone, 0.7);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    disc(n.x - r * 0.25, n.y - r * 0.3, r * 0.24, rgba("ivory", 0.85));
   };
 
+  /* ---- Transient effects ---- */
   const drawParticles = () => {
+    ctx.lineCap = "round";
     particles.forEach((p) => {
-      ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+      const k = clamp(p.life / p.maxLife, 0, 1);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = rgba(p.tone, 1);
-      ctx.fill();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
+      ctx.strokeStyle = rgba(p.tone, k);
+      ctx.lineWidth = p.r * 1.7 * (0.35 + 0.65 * k);
+      ctx.stroke();
+    });
+    ctx.lineCap = "butt";
+  };
+  const drawLinks = () => {
+    fx.links.forEach((l) => {
+      const p = 1 - clamp(l.life / l.maxLife, 0, 1);
+      if (l.kind === "bridge") {
+        // cytoplasmic bridge that thins out as the two cells separate
+        ctx.beginPath();
+        ctx.moveTo(l.a.x, l.a.y);
+        ctx.lineTo(l.b.x, l.b.y);
+        ctx.strokeStyle = rgba(l.tone, 0.45 * (1 - p));
+        ctx.lineWidth = 16 * (1 - p) ** 1.6 + 0.5;
+        ctx.lineCap = "round";
+        ctx.stroke();
+        ctx.lineCap = "butt";
+        return;
+      }
+      const dx = l.b.x - l.a.x;
+      const dy = l.b.y - l.a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const frame = Math.floor(vt * 24);
+      ctx.beginPath();
+      ctx.moveTo(l.a.x, l.a.y);
+      for (let i = 1; i < 8; i += 1) {
+        const off = Math.sin(i * 12.9 + frame * 7.3) * 9 * (1 - p * 0.5);
+        ctx.lineTo(l.a.x + (dx * i) / 8 - (dy / len) * off, l.a.y + (dy * i) / 8 + (dx / len) * off);
+      }
+      ctx.lineTo(l.b.x, l.b.y);
+      ctx.strokeStyle = rgba(l.tone, 0.3 * (1 - p));
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.strokeStyle = rgba("ivory", 0.95 * (1 - p));
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    });
+  };
+  const drawTransient = () => {
+    fx.rings.forEach((o) => {
+      const p = 1 - clamp(o.life / o.maxLife, 0, 1);
+      ring(o.x, o.y, o.from + (o.to - o.from) * easeOut(p), rgba(o.tone, 0.9 * (1 - p)), o.width * (1 - p) + 0.4);
+    });
+    fx.ghosts.forEach((o) => drawRupture(o.x, o.y, o.r, o.tone, 1 - clamp(o.life / o.maxLife, 0, 1), o.spin, 7));
+  };
+  const drawTexts = () => {
+    ctx.textAlign = "center";
+    fx.texts.forEach((o) => {
+      const p = 1 - clamp(o.life / o.maxLife, 0, 1);
+      ctx.globalAlpha = clamp((1 - p) * 2, 0, 1);
+      ctx.font = `700 ${o.size}px "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif`;
+      const y = o.y - 20 - easeOut(p) * 26;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(7, 17, 15, 0.85)";
+      ctx.strokeText(o.text, o.x, y);
+      ctx.fillStyle = rgba(o.tone, 1);
+      ctx.fillText(o.text, o.x, y);
     });
     ctx.globalAlpha = 1;
   };
 
-  // faint procedural per-organ watermark, drawn behind the cinematic rings — no image assets
-  const drawOrganSilhouette = (cx, cy, r, targetStage, timer) => {
-    ctx.beginPath();
-    if (targetStage === 2) {
-      ctx.ellipse(cx, cy, r * 1.15, r * 0.78, 0.15, 0, Math.PI * 2);
-    } else if (targetStage === 3) {
-      const segs = 28;
-      for (let i = 0; i <= segs; i += 1) {
-        const a = (i / segs) * Math.PI * 2;
-        const rr = r * 0.95 + Math.sin(a * 6 + timer * 0.4) * r * 0.08;
-        const x = cx + Math.cos(a) * rr;
-        const y = cy + Math.sin(a) * rr * 0.86;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-    } else {
-      ctx.ellipse(cx - r * 0.42, cy, r * 0.62, r * 0.95, 0, 0, Math.PI * 2);
-      ctx.moveTo(cx + r * 0.42 + r * 0.62, cy);
-      ctx.ellipse(cx + r * 0.42, cy, r * 0.62, r * 0.95, 0, 0, Math.PI * 2);
-    }
-    ctx.stroke();
-  };
-
-  const drawCinematic = (timer, duration, lines, targetStage) => {
-    const cx = W / 2, cy = H / 2;
-    const frac = clamp(timer / duration, 0, 1);
-    const tint = STAGE_TINT_RGB[targetStage] || STAGE_TINT_RGB[1];
-
-    ctx.fillStyle = "#07110f";
-    ctx.fillRect(0, 0, W, H);
-
-    const wash = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(W, H) * 0.7);
-    wash.addColorStop(0, `rgba(${tint}, ${0.22 * frac})`);
-    wash.addColorStop(1, "rgba(7, 17, 15, 0)");
-    ctx.fillStyle = wash;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.save();
-    ctx.globalAlpha = 0.05 + frac * 0.05;
-    ctx.strokeStyle = rgba("ivory", 1);
-    ctx.lineWidth = 1.4;
-    drawOrganSilhouette(cx, cy, Math.min(W, H) * 0.3, targetStage, timer);
-    ctx.restore();
-
-    // converging particle streams (bloodstream-travel effect) — golden-angle spaced so they stay
-    // stable frame to frame without needing any persisted random state
-    const streamCount = 22;
-    const rOuter = Math.max(W, H) * 0.75;
-    for (let i = 0; i < streamCount; i += 1) {
-      const angle = i * 2.399963;
-      const travel = (timer * 0.6 + i * 0.11) % 1;
-      const r1 = rOuter * (1 - travel);
-      const r0 = Math.min(rOuter, r1 + rOuter * 0.14);
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(angle) * r0, cy + Math.sin(angle) * r0);
-      ctx.lineTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
-      ctx.strokeStyle = rgba("mint", (1 - travel) * 0.22);
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-
-    for (let i = 0; i < 3; i += 1) {
-      const ringFrac = clamp(frac * 3 - i, 0, 1);
-      if (ringFrac <= 0) continue;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 6 + ringFrac * 46, 0, Math.PI * 2);
-      ctx.strokeStyle = rgba("mint", (1 - ringFrac) * 0.5);
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
-    ctx.fillStyle = rgba("mint", 0.6);
-    ctx.fill();
-
+  /* ---- Cinematics ---- */
+  const drawCaption = (timer, duration, lines, y) => {
+    const per = duration / lines.length;
+    const index = Math.min(lines.length - 1, Math.floor(timer / per));
+    const p = clamp((timer - index * per) / per, 0, 1);
+    const fadeIn = clamp(p * 5, 0, 1);
+    const fadeOut = index === lines.length - 1 ? 1 : clamp((1 - p) * 7, 0, 1);
     ctx.textAlign = "center";
-    ctx.font = "600 13px 'SFMono-Regular', Menlo, monospace";
-    const lineCount = lines.length;
-    const perLine = duration / lineCount;
-    const activeIndex = Math.min(lineCount - 1, Math.floor(timer / perLine));
-    const lineFrac = clamp((timer - activeIndex * perLine) / perLine, 0, 1);
-    ctx.fillStyle = rgba("mint", 0.35 + lineFrac * 0.55);
-    ctx.fillText(lines[activeIndex], cx, cy + 76);
+    ctx.font = `600 ${W < 520 ? 14 : 17}px "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif`;
+    ctx.fillStyle = rgba("ivory", 0.95 * Math.min(fadeIn, fadeOut));
+    ctx.fillText(lines[index], W / 2, y + (1 - easeOut(fadeIn)) * 8, W - 32);
+    lines.forEach((_line, i) => {
+      const x = W / 2 + (i - (lines.length - 1) / 2) * 26;
+      ctx.fillStyle = rgba("mint", 0.2);
+      ctx.fillRect(x - 10, y + 20, 20, 2);
+      ctx.fillStyle = rgba("mint", 0.95);
+      ctx.fillRect(x - 10, y + 20, 20 * (i < index ? 1 : i === index ? p : 0), 2);
+    });
+    ctx.font = '500 11px "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = rgba("ivory", 0.45);
+    ctx.fillText(isTouchDevice ? STR.skipTouch : STR.skipKey, W / 2, H - 20);
+  };
+  // everything outside the circle goes dark, like looking down an eyepiece
+  const drawIris = (r) => {
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.arc(W / 2, H / 2, Math.max(0, r), 0, TAU, true);
+    ctx.fillStyle = "#07110f";
+    ctx.fill();
+  };
+  const drawBoot = (timer, duration, lines) => {
+    const p = clamp(timer / duration, 0, 1);
+    const cx = W / 2;
+    const cy = H / 2;
+    const base = Math.min(W, H) * 0.24;
+    const open = easeInOut(clamp((p - 0.78) / 0.22, 0, 1));
+    const r = base * easeOut(clamp(p / 0.2, 0, 1)) + open * Math.hypot(W, H) * 0.55;
+    drawBackground();
+    // the lens settles from oversized to actual scale
+    const focus = 1 + (1 - easeOut(clamp(p / 0.8, 0, 1))) * 2.4;
+    drawPlayerCell(cx, cy, player.r * focus, "mint", clamp(p * 4, 0, 1));
+    drawIris(r);
+    if (open < 1) {
+      ctx.save();
+      ctx.globalAlpha = 1 - open;
+      ring(cx, cy, r, rgba("ivory", 0.5), 1.4);
+      for (let i = 0; i < 48; i += 1) {
+        const a = (i / 48) * TAU + timer * 0.12;
+        const len = i % 4 === 0 ? 9 : 4;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * (r + 5), cy + Math.sin(a) * (r + 5));
+        ctx.lineTo(cx + Math.cos(a) * (r + 5 + len), cy + Math.sin(a) * (r + 5 + len));
+        ctx.strokeStyle = rgba("ivory", 0.35);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ring(cx, cy, r + 20, rgba("mint", 0.95), 2, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(p / 0.78, 0, 1));
+      drawCaption(timer, duration, lines, cy + base + 56);
+      ctx.restore();
+    }
+  };
+  const drawVessel = (timer, duration, lines) => {
+    ensureTissue(); // paint the next organ on the first frame, not in the middle of the reveal
+    const p = clamp(timer / duration, 0, 1);
+    const cx = W / 2;
+    const cy = H / 2;
+    const drift = reducedMotion ? 0 : timer;
+    ctx.fillStyle = "#150b0b";
+    ctx.fillRect(0, 0, W, H);
+    const half = Math.min(H * 0.3, 190);
+    const wallAt = (x, side) => cy + side * (half + Math.sin(x * 0.008 + drift * 2.1 + side) * 16 + Math.sin(x * 0.021 + drift * 3.4) * 5);
+    ctx.beginPath();
+    for (let x = -16; x <= W + 16; x += 16) ctx.lineTo(x, wallAt(x, -1));
+    for (let x = W + 16; x >= -16; x -= 16) ctx.lineTo(x, wallAt(x, 1));
+    ctx.closePath();
+    const lumen = ctx.createLinearGradient(0, cy - half, 0, cy + half);
+    lumen.addColorStop(0, "#5a1f1c");
+    lumen.addColorStop(0.5, "#2a1110");
+    lumen.addColorStop(1, "#5a1f1c");
+    ctx.fillStyle = lumen;
+    ctx.fill();
+    ctx.strokeStyle = rgba("coral", 0.6);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // red cells stream past at different depths
+    for (let i = 0; i < 26; i += 1) {
+      const depth = 0.45 + ((i * 37) % 60) / 100;
+      const span = W + 160;
+      const x = span - ((i * 131 + drift * 520 * depth) % span) - 80;
+      const y = cy + Math.sin(i * 2.7 + drift * 0.9) * half * 0.78;
+      const size = 17 * depth;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(i + drift * 1.4 * depth);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size, size * (0.5 + 0.4 * Math.abs(Math.sin(i + drift))), 0, 0, TAU);
+      ctx.fillStyle = `rgba(214, 72, 60, ${0.28 + depth * 0.4})`;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size * 0.45, size * 0.24, 0, 0, TAU);
+      ctx.fillStyle = "rgba(90, 24, 20, 0.6)";
+      ctx.fill();
+      ctx.restore();
+    }
+    fx.speed = 1;
+    drawPlayerCell(cx + Math.sin(drift * 1.7) * 10, cy + Math.sin(drift * 2.6) * 9, player.r * 1.7, "mint");
+    // the new organ opens up around the cell
+    const open = easeInOut(clamp((p - 0.74) / 0.26, 0, 1));
+    if (open > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, open * Math.hypot(W, H) * 0.55, 0, TAU);
+      ctx.clip();
+      drawBackground();
+      drawPlayerCell(cx, cy, player.r * (1.7 - 0.7 * open), "mint");
+      ctx.restore();
+      ring(cx, cy, open * Math.hypot(W, H) * 0.55, rgba(STAGE_MOTE_TONE[state.stage], 0.9 * (1 - open)), 3);
+    }
+    ctx.save();
+    ctx.globalAlpha = 1 - open * 0.6;
+    ctx.fillStyle = "rgba(7, 17, 15, 0.94)";
+    const bar = Math.max(56, H * 0.13);
+    ctx.fillRect(0, 0, W, bar * (1 - open));
+    ctx.fillRect(0, H - bar * (1 - open), W, bar);
+    ctx.restore();
+    if (open < 0.95) drawCaption(timer, duration, lines, Math.min(H - 74, cy + half + 44));
   };
 
-  const render = (time) => {
-    ctx.save();
-    if (state.shake > 0 && settings.shake) {
-      ctx.translate(rand(-1, 1) * state.shake, rand(-1, 1) * state.shake);
-    }
-    if (state.phase === "boot") {
-      const lines = state.mode === "story" ? STR.storyBootLines : STR.bootLines;
-      drawCinematic(state.bootTimer, BOOT_DURATION, lines, 1);
-      ctx.restore();
-      return;
-    }
-    if (state.phase === "transition") {
-      const lines = state.mode === "story" ? STR.storyTransitionLines[state.transitionTarget] : STR.transitionLines[state.transitionTarget];
-      drawCinematic(state.transitionTimer, TRANSITION_DURATION, lines, state.transitionTarget);
-      ctx.restore();
-      return;
-    }
-    drawBackground(time);
+  const drawScene = () => {
+    drawBackground();
     auras.forEach(drawAura);
     hazards.forEach(drawHazard);
+    traps.forEach(drawTrap);
     state.pendingClones.forEach(drawClonePending);
     beacons.forEach(drawBeacon);
-    strikes.forEach(drawStrike);
-    traps.forEach(drawTrap);
     nutrients.forEach(drawNutrient);
-    enemies.forEach(drawEnemy);
+    drawLinks();
     decoys.forEach(drawDecoy);
+    enemies.forEach(drawEnemy);
     drawPlayer();
+    strikes.forEach(drawStrike);
+    drawTransient();
     drawParticles();
+    drawTexts();
+  };
+
+  const render = () => {
+    ctx.save();
+    if (state.phase === "boot") {
+      drawBoot(state.bootTimer, bootDuration(), state.mode === "story" ? STR.storyBootLines : STR.bootLines);
+    } else if (state.phase === "transition") {
+      const set = state.mode === "story" ? STR.storyTransitionLines : STR.transitionLines;
+      drawVessel(state.transitionTimer, transitionDuration(), set[state.transitionTarget]);
+    } else {
+      if (state.shake > 0 && settings.shake && !reducedMotion) {
+        // two out-of-phase sines read as a jolt instead of per-frame static
+        ctx.translate(Math.sin(vt * 71) * state.shake * 0.8, Math.sin(vt * 89 + 1.3) * state.shake * 0.8);
+      }
+      drawScene();
+    }
     ctx.restore();
+    if (fx.flash > 0.01) {
+      ctx.fillStyle = rgba(fx.flashTone, fx.flash * (reducedMotion ? 0.12 : 0.3));
+      ctx.fillRect(0, 0, W, H);
+    }
+  };
+
+  /* ---- Codex portraits: the same drawing code as the arena ---- */
+  const PORTRAITS = [
+    () => drawEnemy({ type: "t", x: 0, y: 0, r: 17, wobble: 0.6, heading: 0.5, buffTimer: 0 }),
+    () => drawEnemy({ type: "nk", x: 0, y: 0, r: 15, wobble: 0.4, dashState: "idle" }),
+    () => drawEnemy({ type: "mac", x: 0, y: 0, r: 23, wobble: 1.2, heading: 0.3, engulf: 0.2, presentTimer: 0 }),
+    () => drawHazard({ x: 0, y: 0, r: 29, phase: "warn", timer: 0.5 }),
+    () => drawBeacon({ x: 0, y: 0, r: 15, life: 9, pulseTimer: 1 }),
+    () => { ctx.scale(0.3, 0.3); drawStrike({ x: 0, y: 0, phase: "track", timer: 0.2 }); },
+    () => { ctx.scale(0.42, 0.42); drawAura({ kind: "caf", x: 0, y: 0, r: 70, life: 9 }); },
+    () => { ctx.scale(0.2, 0.2); drawAura({ kind: "net", x: 0, y: 0, r: 150, life: 9 }); }
+  ];
+  const paintPortraits = () => {
+    codexPanel.querySelectorAll("[data-portrait]").forEach((el) => {
+      const arena = ctx;
+      ctx = el.getContext("2d");
+      if (ctx) {
+        ctx.setTransform(2, 0, 0, 2, 0, 0);
+        ctx.clearRect(0, 0, 72, 72);
+        ctx.translate(36, 36);
+        PORTRAITS[Number(el.dataset.portrait)]();
+      }
+      ctx = arena;
+    });
   };
 
   /* ---------------------------------------------------------------- */
   /* HUD sync                                                           */
   /* ---------------------------------------------------------------- */
+  const hpBlock = hud.querySelector("[data-hp]");
   const hpFill = hud.querySelector("[data-hp-fill]");
+  const hpGhost = hud.querySelector("[data-hp-ghost]");
+  const hpNum = hud.querySelector("[data-hp-num]");
+  const shieldEl = hud.querySelector("[data-shield]");
   const xpFill = hud.querySelector("[data-xp-fill]");
   const levelEl = hud.querySelector("[data-level]");
   const timerEl = hud.querySelector("[data-timer]");
-  const organEl = hud.querySelector("[data-organ]");
+  const actsEl = hud.querySelector("[data-acts]");
   const bestEl = hud.querySelector("[data-best]");
   const milestoneEl = hud.querySelector("[data-milestone]");
   const eventEl = hud.querySelector("[data-event]");
   const vignetteEl = hud.querySelector("[data-vignette]");
-  bestEl.textContent = "";
 
   const abilityButtons = {};
   ABILITY_ORDER.forEach((kind) => {
     const btn = hud.querySelector(`[data-ability-btn="${kind}"]`);
     btn.addEventListener("click", () => { abilityTapped[kind] = true; audio.sfx.uiClick(); });
-    abilityButtons[kind] = {
-      btn,
-      fill: btn.querySelector(`[data-ability-fill="${kind}"]`)
-    };
+    abilityButtons[kind] = { btn, ring: btn.querySelector("[data-ability-ring]"), wait: btn.querySelector("[data-ability-wait]"), ready: null };
   });
 
+  // restart a one-shot CSS animation
+  const replay = (el, name) => {
+    el.classList.remove(name);
+    void el.offsetWidth;
+    el.classList.add(name);
+  };
+  const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+  let actFills = [];
+  let actMode = "";
+  const renderActs = () => {
+    const organs = state.mode === "rush" ? [1] : [1, 2, 3];
+    actsEl.innerHTML = organs.map((n) => `<span class="hud-act" data-act="${n}"><i></i><b>${STR.organNames[n]}</b></span>`).join("");
+    actFills = [...actsEl.querySelectorAll(".hud-act")].map((el, i) => ({ el, bar: el.querySelector("i"), organ: organs[i] }));
+    actMode = state.mode;
+  };
+
+  let shownHp = 100;
+  let shownLevel = 1;
   const syncHud = () => {
-    hpFill.style.width = `${clamp((player.hp / player.maxHp) * 100, 0, 100)}%`;
-    xpFill.style.width = `${clamp((player.xp / player.xpToNext) * 100, 0, 100)}%`;
-    levelEl.textContent = `${STR.level} ${player.level}`;
-    timerEl.textContent = fmtTime(state.t);
-    organEl.textContent = STR.organNames[state.stage] || "";
-    bestEl.textContent = state.mode === "rush"
+    const hpRatio = clamp(player.hp / player.maxHp, 0, 1);
+    hpFill.style.transform = `scaleX(${hpRatio})`;
+    hpGhost.style.transform = `scaleX(${hpRatio})`;
+    setText(hpNum, `${Math.ceil(player.hp)} / ${player.maxHp}`);
+    if (player.hp < shownHp - 1) replay(hpBlock, "is-hit");
+    shownHp = player.hp;
+    hpBlock.dataset.level = hpRatio < 0.3 ? "low" : hpRatio < 0.6 ? "mid" : "ok";
+    const shieldKey = `${player.shield}/${player.shieldMax}`;
+    if (shieldEl.dataset.key !== shieldKey) {
+      shieldEl.dataset.key = shieldKey;
+      shieldEl.innerHTML = Array.from({ length: player.shieldMax }, (_v, i) => `<i class="${i < player.shield ? "is-on" : ""}"></i>`).join("");
+    }
+
+    xpFill.style.transform = `scaleX(${clamp(player.xp / player.xpToNext, 0, 1)})`;
+    setText(levelEl, `${STR.level} ${player.level}`);
+    if (player.level > shownLevel) replay(levelEl, "is-up");
+    shownLevel = player.level;
+    setText(timerEl, fmtTime(state.t));
+    if (actMode !== state.mode) renderActs();
+    const actLength = state.mode === "rush" ? RUSH_LIMIT : STAGE_DURATION;
+    actFills.forEach((act, i) => {
+      act.bar.style.transform = `scaleX(${clamp(state.t / actLength - i, 0, 1)})`;
+      act.el.classList.toggle("is-current", act.organ === state.stage);
+    });
+    setText(bestEl, state.mode === "rush"
       ? (best.rush.cleared ? `${STR.statBest} ${fmtTime(best.rush.bestTime)}` : "")
-      : (best.survival.time > 0 ? `${STR.statBest} ${fmtTime(best.survival.time)}` : "");
+      : (best.survival.time > 0 ? `${STR.statBest} ${fmtTime(best.survival.time)}` : ""));
+
     ABILITY_ORDER.forEach((kind) => {
       const ab = player.abilities[kind];
-      const { btn, fill } = abilityButtons[kind];
-      if (!ab) { btn.hidden = true; return; }
-      btn.hidden = false;
-      const ready = ab.timer <= 0;
-      fill.style.width = ready ? "100%" : `${clamp(100 - (ab.timer / ab.cooldown) * 100, 0, 100)}%`;
-      btn.classList.toggle("is-ready", ready);
+      const slot = abilityButtons[kind];
+      slot.btn.classList.toggle("is-locked", !ab);
+      if (slot.btn.disabled === !!ab) slot.btn.disabled = !ab;
+      const ready = !!ab && ab.timer <= 0;
+      slot.ring.style.strokeDashoffset = String(ab ? 100 * clamp(ab.timer / ab.cooldown, 0, 1) : 100);
+      setText(slot.wait, ab && !ready ? String(Math.ceil(ab.timer)) : "");
+      slot.btn.classList.toggle("is-ready", ready);
+      if (ready && slot.ready === false) replay(slot.btn, "is-recharged");
+      slot.ready = ab ? ready : null;
     });
-    milestoneEl.textContent = state.milestoneTimer > 0 ? state.milestoneText : "";
+
+    // the text stays in place while a toast fades out, so the pill never collapses mid-animation
+    if (state.milestoneTimer > 0) setText(milestoneEl, state.milestoneText);
     milestoneEl.classList.toggle("is-visible", state.milestoneTimer > 0);
-    eventEl.textContent = state.eventTimer > 0 ? state.eventText : "";
-    const toneClass = { coral: " is-warn", gold: " is-gold", violet: " is-violet", rose: " is-rose" }[state.eventTone] || "";
-    eventEl.className = `hud-event${state.eventTimer > 0 ? " is-visible" : ""}${toneClass}`;
-    const lowHp = player.hp / player.maxHp < 0.3;
+    if (state.eventTimer > 0) {
+      setText(eventEl, state.eventText);
+      eventEl.dataset.tone = state.eventTone;
+    }
+    eventEl.classList.toggle("is-visible", state.eventTimer > 0);
+    const lowHp = hpRatio < 0.3 && state.phase !== "idle";
     vignetteEl.classList.toggle("is-visible", state.stormActive || lowHp);
     vignetteEl.classList.toggle("is-critical", lowHp && !state.stormActive);
     if (!statsPanel.hidden) renderStatsPanel();
@@ -2620,12 +3554,17 @@
   const loop = (time) => {
     const dt = Math.min(0.05, Math.max(0, (time - last) / 1000 || 0));
     last = time;
-    if (!reducedMotion) {
+    // reading the codex or changing settings mid-run holds the game
+    const reading = !settingsPanel.hidden || !codexPanel.hidden;
+    if (!reading) {
       if (state.phase === "running") update(dt);
       else if (state.phase === "boot") updateBoot(dt);
       else if (state.phase === "transition") updateTransition(dt);
+      else if (state.phase === "dying") updateDying(dt);
     }
-    render(time);
+    // the player bursts in slow motion
+    if (state.phase !== "paused" && !(reading && state.phase === "running")) updateFx(state.phase === "dying" ? dt * 0.55 : dt);
+    render();
     syncHud();
     raf = window.requestAnimationFrame(loop);
   };
@@ -2633,12 +3572,14 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && state.phase === "running") togglePause();
   });
+  window.addEventListener("blur", () => { keys.clear(); });
 
   resize();
   player.x = W / 2;
   player.y = H / 2;
   renderOverlay();
   setStatus();
+  if ("ResizeObserver" in window) new ResizeObserver(resize).observe(stage);
   raf = window.requestAnimationFrame(loop);
   window.addEventListener("beforeunload", () => window.cancelAnimationFrame(raf));
 })();
