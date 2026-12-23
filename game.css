@@ -118,6 +118,24 @@ body.game-page .page-wrap { padding: 0; }
 .hud-milestone { margin-top: 0.4rem; color: rgb(var(--ivory-rgb) / 0.88); font-size: var(--text-sm); text-shadow: 0 1px 8px var(--night); }
 .hud-event.is-visible, .hud-milestone.is-visible { opacity: 1; transform: none; }
 
+/* boss health: one bar per hit it can take */
+.hud-boss { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.6rem; font-size: var(--text-sm); font-weight: 700; text-shadow: 0 1px 8px var(--night); white-space: nowrap; }
+.hud-boss[hidden] { display: none; }
+.hud-boss span { margin-right: 0.35rem; color: var(--gold); }
+.hud-boss i { width: 1.8rem; height: 0.4rem; border-radius: 2px; background: rgb(var(--ivory-rgb) / 0.2); transition: background 200ms ease; }
+.hud-boss i.is-on { background: var(--gold); }
+.hud-boss.is-open span { color: var(--mint); }
+.hud-boss.is-open i.is-on { background: var(--mint); animation: pip-next 500ms ease-in-out infinite; }
+
+/* a decision on screen: combat notices step aside */
+.game-viewer:is([data-phase="levelup"], [data-phase="choice"], [data-phase="paused"]) :is(.hud-boss, .hud-event, .hud-milestone, .hud-sub) { visibility: hidden; }
+
+/* story lines and first-run hints */
+.hud-sub { position: absolute; left: 50%; bottom: 8.6rem; width: max-content; max-width: min(36rem, calc(100% - 2rem)); margin: 0; padding: 0.6rem 1.1rem; border-radius: 6px; background: rgb(var(--night-rgb) / 0.8); color: var(--ivory); font-family: var(--font-serif); font-size: var(--text-lg); line-height: 1.55; text-align: center; text-wrap: balance; opacity: 0; transform: translate(-50%, 8px); transition: opacity 420ms ease, transform 420ms var(--ease-out); }
+.hud-sub.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.hud-sub b { display: block; color: var(--mint); font: 600 var(--text-xs)/1.6 var(--font-sans); }
+.hud-sub b:empty { display: none; }
+
 .hud-meta { position: absolute; top: 1.2rem; right: 1.2rem; display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; }
 .hud-level { font-size: var(--text-xl); font-weight: 700; line-height: 1.1; }
 .hud-level.is-up { animation: level-up 620ms var(--ease-out); }
@@ -153,7 +171,7 @@ body.game-page .page-wrap { padding: 0; }
 /* ---- Overlay panels ---- */
 .game-overlay { position: absolute; inset: 0; z-index: 3; display: flex; padding: 1.2rem; overflow-y: auto; overscroll-behavior: contain; background: rgb(var(--night-rgb) / 0.66); animation: veil 260ms ease; }
 .game-overlay[hidden] { display: none; }
-.game-overlay[data-phase="levelup"] { background: radial-gradient(circle, rgb(var(--night-rgb) / 0.86), rgb(var(--night-rgb) / 0.5)); }
+.game-overlay:is([data-phase="levelup"], [data-phase="choice"]) { background: radial-gradient(circle, rgb(var(--night-rgb) / 0.86), rgb(var(--night-rgb) / 0.5)); }
 .game-overlay[data-phase="gameover"] { background: rgb(var(--night-rgb) / 0.86); animation-duration: 700ms; }
 @keyframes veil { from { opacity: 0; } }
 /* auto margins centre the panel yet let it scroll when it is taller than the stage */
@@ -203,6 +221,20 @@ body.game-page .page-wrap { padding: 0; }
 .game-panel.is-chosen .upgrade-card { pointer-events: none; animation: none; opacity: 0.15; transform: scale(0.96); }
 .game-panel.is-chosen .upgrade-card.is-picked { opacity: 1; transform: scale(1.05); border-color: var(--card-tone); box-shadow: 0 0 2.4rem color-mix(in srgb, var(--card-tone) 45%, transparent); }
 
+.upgrade-card.is-choice { --card-tone: var(--gold); padding-bottom: 1.1rem; background: #221f15; }
+.game-panel-choice.is-story .upgrade-card { --card-tone: var(--mint); background: var(--night-soft); }
+.game-panel-choice .game-card-row { grid-template-columns: repeat(var(--cards), minmax(0, 1fr)); }
+.game-panel-choice.is-story { width: min(38rem, 100%); }
+.game-card-synergy { color: var(--ui-soft); font-size: var(--text-xs); font-weight: 600; }
+.game-card-synergy.is-complete { color: var(--gold); }
+
+.game-panel-over.is-ending { width: min(36rem, 100%); }
+.game-panel-over.is-ending .game-panel-sub { color: var(--ivory); font-family: var(--font-serif); font-size: var(--text-lg); line-height: 1.7; text-wrap: balance; }
+.game-panel-over.is-ending .game-result strong { font-size: 2.2rem; }
+.game-endings { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin: 0 0 1.3rem; padding: 0; list-style: none; font-size: var(--text-xs); }
+.game-endings li { min-width: 4rem; padding: 0.35rem 0.6rem; border: 1px solid var(--ui-line); border-radius: 4px; color: rgb(var(--ivory-rgb) / 0.45); }
+.game-endings .is-seen { color: var(--ivory); }
+.game-endings .is-now { border-color: var(--gold); color: var(--gold); }
 .game-panel-over { width: min(32rem, 100%); }
 .game-panel-over h3 { color: var(--coral); }
 .game-panel-over.is-clear h3 { color: var(--mint); }
@@ -210,7 +242,7 @@ body.game-page .page-wrap { padding: 0; }
 .game-result span { color: var(--ui-soft); font-size: var(--text-sm); }
 .game-result strong { font-size: 3.6rem; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .game-result em { padding: 0.25rem 0.7rem; border-radius: 4px; background: var(--gold); color: var(--night); font-size: var(--text-sm); font-style: normal; font-weight: 700; animation: level-stamp 520ms var(--ease-out) 700ms backwards; }
-.game-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 1.3rem; border-block: 1px solid var(--ui-line); }
+.game-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 1.3rem; border-block: 1px solid var(--ui-line); }
 .game-stats div { padding: 0.75rem 0.4rem; }
 .game-stats div + div { border-left: 1px solid var(--ui-line); }
 .game-stats dt { color: var(--ui-soft); font-size: var(--text-xs); }
@@ -218,6 +250,8 @@ body.game-page .page-wrap { padding: 0; }
 .game-build { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin: 0 0 1.4rem; padding: 0; list-style: none; }
 .game-build li { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.6rem; border-radius: 4px; background: rgb(var(--ivory-rgb) / 0.09); font-size: var(--text-xs); }
 .game-build .gi { color: var(--mint); }
+.game-build .is-driver { background: rgb(var(--gold-rgb, 234 196 122) / 0.18); }
+.game-build .is-driver .gi { color: var(--gold); }
 .game-build b { color: var(--gold); }
 
 /* ---- Side drawers: settings, stats, codex ---- */
@@ -277,7 +311,8 @@ body.game-page .page-wrap { padding: 0; }
   .game-arena-section { padding-inline: 0.7rem; }
   .game-stage { height: 80vh; height: 80svh; min-height: 480px; }
   .game-overlay { padding: 0.9rem; }
-  .game-card-row { grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
+  .game-card-row, .game-panel-choice .game-card-row { grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
+  .hud-sub { bottom: 10.5rem; font-size: var(--text-md); }
   .game-card { padding: 0.8rem 0.9rem; }
   .game-panel-sub { margin-bottom: 1rem; }
   .mode-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 0.7rem; }
@@ -293,7 +328,7 @@ body.game-page .page-wrap { padding: 0; }
 @media (max-width: 480px) { .hud-label { display: none; } }
 /* no room for both the clock and a panel heading */
 @media (max-width: 720px), (max-height: 500px) {
-  .game-viewer:is([data-phase="levelup"], [data-phase="paused"]) .hud-clock { opacity: 0; }
+  .game-viewer:is([data-phase="levelup"], [data-phase="choice"], [data-phase="paused"]) :is(.hud-clock, .hud-hp, .hud-meta) { opacity: 0; }
 }
 @media (max-width: 640px) {
   .game-page .game-viewer .game-more-btn { display: inline-flex; }
@@ -311,6 +346,8 @@ body.game-page .page-wrap { padding: 0; }
   .game-panel h3 { font-size: var(--text-2xl); }
   .game-panel-sub { margin-bottom: 0.7rem; }
   .game-card-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .game-panel-choice .game-card-row { grid-template-columns: repeat(var(--cards), minmax(0, 1fr)); }
+  .hud-sub { bottom: 5.5rem; padding: 0.35rem 0.8rem; font-size: var(--text-sm); }
   .game-card { padding: 0.7rem; }
   .upgrade-card { padding-bottom: 1.4rem; }
   .game-card strong { font-size: var(--text-md); }
