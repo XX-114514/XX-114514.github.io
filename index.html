@@ -42,7 +42,7 @@
       <a href="./blog.html">Blog</a>
       <a href="./contact.html">Contact</a>
       <a href="./game.html">Game</a>
-      <a class="nav-cv" href="./cv.html">Academic CV <span aria-hidden="true">↗</span></a>
+      <a class="nav-cv" href="./cv.html">Academic CV <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
       <a class="interior-language" href="./zh/index.html" aria-label="切换到中文">中文</a>
     </nav>
   </header>
@@ -57,16 +57,17 @@
           <h1 id="landing-title">Xin Xiong<span>Biology, computed.</span><span class="hero-accent">Ideas, tested.</span></h1>
           <p class="landing-intro">Tracing cell-to-cell communication to decode the spatial niches of tumor cells.</p>
           <div class="landing-actions">
-            <a class="landing-btn landing-btn-primary" href="#work">See selected work <span aria-hidden="true">↓</span></a>
-            <a class="landing-btn" href="./cv.html">View academic CV <span aria-hidden="true">↗</span></a>
+            <a class="landing-btn landing-btn-primary" href="#work">See selected work <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-down"/></svg></a>
+            <a class="landing-btn" href="./cv.html">View academic CV <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
           </div>
         </div>
         <figure class="hero-atlas">
-          <div class="atlas-preview" data-atlas-preview="./files/umap/atlas_points" role="img" aria-label="Rotating 3D UMAP of 32,000 immune and stromal cells, coloured by subtype">
+          <div class="atlas-preview" data-atlas-preview="./files/umap/atlas_points" role="img" aria-label="Rotating 3D UMAP of 32,000 immune and stromal cells, coloured by lineage">
             <canvas aria-hidden="true"></canvas>
             <p class="atlas-fallback">The 3D atlas could not load here. Use the link to open the full version.</p>
           </div>
-          <figcaption><span>32,000 real cells · drag to rotate</span><a href="./outputs.html#pan-cancer-umap">Open the full atlas <span aria-hidden="true">↗</span></a></figcaption>
+          <div class="atlas-legend" role="group" aria-label="Highlight a lineage" hidden><button type="button" data-atlas-group="0" data-group="tnk" aria-pressed="false">T / NK</button><button type="button" data-atlas-group="1" data-group="myeloid" aria-pressed="false">Myeloid</button><button type="button" data-atlas-group="2" data-group="blin" aria-pressed="false">B lineage</button><button type="button" data-atlas-group="3" data-group="stroma" aria-pressed="false">Stroma</button></div>
+          <figcaption><span>32,000 real cells · drag to rotate</span><a href="./outputs.html#pan-cancer-umap">Open the full atlas <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a></figcaption>
         </figure>
         <div class="hero-data" aria-label="Research scope">
           <div><strong data-count="4.7" data-decimals="1" data-suffix="M">4.7M</strong><span>single cells integrated</span></div>
@@ -85,67 +86,76 @@
       <div class="research-grid">
         <article class="research-feature reveal">
           <div class="research-visual lineage-visual">
-            <div class="lineage-chart">
-              <h4>Annotated cells by lineage</h4>
-              <ul>
-                <li style="--share: 1.000; --tone: #1E8A83"><span>CD8 T</span><i aria-hidden="true"></i><b>563,486</b></li>
-                <li style="--share: 0.879; --tone: #4F9A52"><span>CD4 T</span><i aria-hidden="true"></i><b>495,063</b></li>
-                <li style="--share: 0.771; --tone: #E0892E"><span>Monocyte / macrophage</span><i aria-hidden="true"></i><b>434,655</b></li>
-                <li style="--share: 0.361; --tone: #9A7149"><span>Fibroblast / mural</span><i aria-hidden="true"></i><b>203,289</b></li>
-                <li style="--share: 0.348; --tone: #3F6FB0"><span>B cell</span><i aria-hidden="true"></i><b>195,979</b></li>
-                <li style="--share: 0.216; --tone: #B0518C"><span>NK / ILC</span><i aria-hidden="true"></i><b>121,603</b></li>
-                <li style="--share: 0.210; --tone: #6B5BB0"><span>Plasma cell</span><i aria-hidden="true"></i><b>118,568</b></li>
-                <li style="--share: 0.192; --tone: #C83A47"><span>Endothelial</span><i aria-hidden="true"></i><b>108,133</b></li>
-                <li style="--share: 0.143; --tone: #E8B84A"><span>Granulocyte / mast</span><i aria-hidden="true"></i><b>80,719</b></li>
-                <li style="--share: 0.095; --tone: #B4541A"><span>Dendritic</span><i aria-hidden="true"></i><b>53,800</b></li>
-              </ul>
-              <p>2,375,295 immune and stromal cells in total. Counts reflect what the atlas contains, not tissue abundance.</p>
+            <div class="lineage-chart" data-lineage-chart>
+              <h4>Who is in the atlas</h4>
+              <p class="lineage-sub">2,375,295 annotated cells, by lineage</p>
+              <div class="lineage-strip" aria-hidden="true">
+                <i data-group="tnk" style="--n: 1180152"></i>
+                <i data-group="myeloid" style="--n: 569174"></i>
+                <i data-group="blin" style="--n: 314547"></i>
+                <i data-group="stroma" style="--n: 311422"></i>
+              </div>
+              <section class="lineage-group" data-group="tnk"><h5><span>T / NK</span><b>49.7%</b></h5><ul>
+                <li style="--share: 1.000; --i: 0"><span>CD8 T</span><i aria-hidden="true"></i><b>563,486</b><small>23.7%</small></li>
+                <li style="--share: 0.879; --i: 1"><span>CD4 T</span><i aria-hidden="true"></i><b>495,063</b><small>20.8%</small></li>
+                <li style="--share: 0.216; --i: 2"><span>NK / ILC</span><i aria-hidden="true"></i><b>121,603</b><small>5.1%</small></li>
+              </ul></section>
+              <section class="lineage-group" data-group="myeloid"><h5><span>Myeloid</span><b>24.0%</b></h5><ul>
+                <li style="--share: 0.771; --i: 3"><span>Monocyte / macrophage</span><i aria-hidden="true"></i><b>434,655</b><small>18.3%</small></li>
+                <li style="--share: 0.143; --i: 4"><span>Granulocyte / mast</span><i aria-hidden="true"></i><b>80,719</b><small>3.4%</small></li>
+                <li style="--share: 0.095; --i: 5"><span>Dendritic</span><i aria-hidden="true"></i><b>53,800</b><small>2.3%</small></li>
+              </ul></section>
+              <section class="lineage-group" data-group="blin"><h5><span>B lineage</span><b>13.2%</b></h5><ul>
+                <li style="--share: 0.348; --i: 6"><span>B cell</span><i aria-hidden="true"></i><b>195,979</b><small>8.3%</small></li>
+                <li style="--share: 0.210; --i: 7"><span>Plasma cell</span><i aria-hidden="true"></i><b>118,568</b><small>5.0%</small></li>
+              </ul></section>
+              <section class="lineage-group" data-group="stroma"><h5><span>Stroma</span><b>13.1%</b></h5><ul>
+                <li style="--share: 0.361; --i: 8"><span>Fibroblast / mural</span><i aria-hidden="true"></i><b>203,289</b><small>8.6%</small></li>
+                <li style="--share: 0.192; --i: 9"><span>Endothelial</span><i aria-hidden="true"></i><b>108,133</b><small>4.6%</small></li>
+              </ul></section>
+              <p>Counts reflect what the atlas contains, not tissue abundance.</p>
             </div>
           </div>
           <div class="research-copy">
             <p class="research-number">01 / COMPUTATIONAL ONCOLOGY</p>
             <h3>Mapping communication across tumor ecosystems</h3>
             <p>Integrating single-cell data across cancer types to investigate conserved signaling hubs, cell communities, and tumor niches, with spatial validation as the next layer of evidence.</p>
-            <a class="text-link" href="./outputs.html#pan-cancer-umap">Explore the 3D interactive atlas <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="./outputs.html#pan-cancer-umap">Explore the 3D interactive atlas <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
           </div>
         </article>
         <article class="research-card reveal">
           <div class="research-card-top"><p class="research-number">02 / FUNCTIONAL GENOMICS</p><span class="research-status">IN PROGRESS</span></div>
-          <div class="signal-diagram" aria-hidden="true"><span>TP53RK</span><i></i><span>dTAG</span><i></i><span>Phenotype</span></div>
+          <svg class="diagram diagram-degrade" data-diagram viewBox="0 0 400 150" role="img" aria-label="dTAG-V1 degrades endogenous TP53RK; phospho-site and KEOPS-site mutants are then tested for rescue"><path class="ghost" d="M42 58c-3-17 11-28 25-26 15 1 27 11 25 26-1 16-12 26-26 26S45 75 42 58z"/><path class="protein" d="M42 58c-3-17 11-28 25-26 15 1 27 11 25 26-1 16-12 26-26 26S45 75 42 58z"/><circle class="fragment" cx="30" cy="38" r="3" style="--dx:29px;--dy:16px;--i:0"/><circle class="fragment" cx="52" cy="18" r="2.5" style="--dx:11px;--dy:32px;--i:1"/><circle class="fragment" cx="86" cy="21" r="3.5" style="--dx:-16px;--dy:30px;--i:2"/><circle class="fragment" cx="105" cy="72" r="2.5" style="--dx:-31px;--dy:-11px;--i:3"/><circle class="fragment" cx="90" cy="94" r="3" style="--dx:-19px;--dy:-29px;--i:4"/><circle class="fragment" cx="42" cy="92" r="2.5" style="--dx:19px;--dy:-27px;--i:5"/><circle class="fragment" cx="24" cy="66" r="2" style="--dx:34px;--dy:-6px;--i:6"/><g class="degrader"><path d="M92 40l11-9"/><circle cx="90" cy="42" r="6"/><circle cx="107" cy="28" r="6"/></g><text x="66" y="120" text-anchor="middle">TP53RK</text><text class="soft" x="66" y="139" text-anchor="middle">dTAG-V1</text><path class="wire" pathLength="1" d="M118 62h22c18 0 12-24 32-24h10"/><path class="wire" pathLength="1" d="M140 62c18 0 12 40 32 40h10"/><g class="mutant"><circle cx="198" cy="38" r="14"/><text class="mark" x="198" y="43" text-anchor="middle">P</text><circle class="badge" cx="209" cy="27" r="6"/><path class="strike" d="m206.5 24.5 5 5m0-5-5 5"/></g><g class="mutant"><circle cx="192" cy="97" r="7"/><circle cx="204" cy="97" r="7"/><circle cx="198" cy="107" r="7"/><circle class="badge" cx="211" cy="89" r="6"/><path class="strike" d="m208.5 86.5 5 5m0-5-5 5"/></g><text x="222" y="35">Phospho-site mutant</text><text class="soft" x="222" y="53">Does it rescue?</text><text x="222" y="99">KEOPS-site mutant</text><text class="soft" x="222" y="117">Does it rescue?</text></svg>
           <h3>Testing how TP53RK functions in medulloblastoma</h3>
           <p>Mutant design, dTAG degradation, and Incucyte live-cell phenotyping distinguish phosphorylation-dependent activity from KEOPS-complex-dependent function.</p>
-          <a class="text-link" href="./research.html#tp53rk">Read the project record <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="./research.html#tp53rk">Read the project record <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
         </article>
         <article class="research-card research-card-warm reveal">
           <div class="research-card-top"><p class="research-number">03 / CANCER PLASTICITY</p><span class="research-status">iSURE 2026</span></div>
-          <div class="emt-diagram" aria-hidden="true">
-            <div class="emt-node"><span>KRAS</span><small>ON</small></div><div class="emt-path"><i></i><small>Dox withdrawal</small></div>
-            <div class="emt-node emt-node-off"><span>KRAS</span><small>OFF</small></div><div class="emt-path"><i></i><small>Recurrence</small></div>
-            <div class="emt-node emt-node-hot"><span>EMT</span><small>↑ RNA-seq</small></div>
-          </div>
+          <svg class="diagram diagram-relapse" data-diagram viewBox="0 0 400 150" role="img" aria-label="KRAS-driven cells shrink back after Dox withdrawal, then relapse. The EMT program is up in both the withdrawal and relapse states"><g class="cell on" style="--i:0"><circle cx="48" cy="38" r="10"/><circle class="nucleus" cx="49" cy="38" r="3.8"/></g><g class="cell on" style="--i:1"><circle cx="68" cy="30" r="11"/><circle class="nucleus" cx="69" cy="30" r="4.2"/></g><g class="cell on" style="--i:2"><circle cx="86" cy="44" r="10"/><circle class="nucleus" cx="87" cy="44" r="3.8"/></g><g class="cell on" style="--i:3"><circle cx="60" cy="56" r="11"/><circle class="nucleus" cx="61" cy="56" r="4.2"/></g><g class="cell on" style="--i:4"><circle cx="80" cy="64" r="9"/><circle class="nucleus" cx="81" cy="64" r="3.4"/></g><g class="cell off" style="--i:0"><circle cx="190" cy="40" r="8"/><circle class="nucleus" cx="191" cy="40" r="3.0"/></g><g class="cell off" style="--i:1"><circle cx="210" cy="56" r="7"/><circle class="nucleus" cx="211" cy="56" r="2.7"/></g><g class="cell back" style="--i:0"><circle cx="314" cy="40" r="10"/><circle class="nucleus" cx="315" cy="40" r="3.8"/></g><g class="cell back" style="--i:1"><circle cx="333" cy="28" r="11"/><circle class="nucleus" cx="334" cy="28" r="4.2"/></g><g class="cell back" style="--i:2"><circle cx="352" cy="42" r="11"/><circle class="nucleus" cx="353" cy="42" r="4.2"/></g><g class="cell back" style="--i:3"><circle cx="324" cy="60" r="11"/><circle class="nucleus" cx="325" cy="60" r="4.2"/></g><g class="cell back" style="--i:4"><circle cx="345" cy="64" r="10"/><circle class="nucleus" cx="346" cy="64" r="3.8"/></g><g class="cell back" style="--i:5"><circle cx="367" cy="60" r="8"/><circle class="nucleus" cx="368" cy="60" r="3.0"/></g><path class="wire" pathLength="1" d="M108 47h58"/><path class="tip" d="m161 42 6 5-6 5"/><path class="wire late" pathLength="1" d="M230 47h58"/><path class="tip late" d="m283 42 6 5-6 5"/><text class="soft" x="137" y="36" text-anchor="middle">− Dox</text><text x="67" y="98" text-anchor="middle">KRAS on</text><text x="200" y="98" text-anchor="middle">KRAS off</text><text x="341" y="98" text-anchor="middle">Relapse</text><rect class="band" x="156" y="113" width="232" height="26" rx="13"/><text class="band-text" x="272" y="131" text-anchor="middle">EMT program up in both</text></svg>
           <h3>Testing EMT against KRAS-independent PDAC recurrence</h3>
           <p>In an inducible KRAS-mutant pancreatic cancer model, EMT programs recurred after both KRAS withdrawal and relapse, so they could not explain KRAS-independent growth on their own. Protein-level data instead prioritized DNMT1 and PDK1/AKT signaling as hypotheses to test.</p>
-          <a class="text-link" href="./research.html#pdac">Read the project record <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="./research.html#pdac">Read the project record <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
         </article>
         <article class="research-card research-card-mint reveal" data-tilt>
           <div class="research-card-top"><p class="research-number">04 / MOBILE GENETIC ELEMENTS</p><span class="research-status">2023 — 2024</span></div>
-          <div class="transfer-diagram" aria-hidden="true"><span>PICI</span><i></i><b>×</b><i></i><span>ICE</span></div>
+          <svg class="diagram diagram-transfer" data-diagram viewBox="0 0 400 150" role="img" aria-label="Schematic of PICI and ICE elements moving together from a donor to a recipient cell"><circle class="membrane" cx="66" cy="66" r="46"/><circle class="genome" cx="66" cy="66" r="25"/><path class="pici-dna home" d="M53.5 44.3A25 25 0 0 1 78.5 44.3"/><path class="ice-dna home" d="M53.5 87.7A25 25 0 0 0 78.5 87.7"/><circle class="membrane" cx="334" cy="66" r="46"/><circle class="genome" cx="334" cy="66" r="25"/><path class="pici-dna landed" d="M321.5 44.3A25 25 0 0 1 346.5 44.3"/><path class="ice-dna landed" d="M321.5 87.7A25 25 0 0 0 346.5 87.7"/><path class="bridge" d="M111 56h178M111 76h178"/><path class="pici-dna traveller" d="M176 56h48"/><path class="ice-dna traveller" style="--i:1" d="M176 76h48"/><text x="200" y="42" text-anchor="middle">PICI</text><text x="200" y="98" text-anchor="middle">ICE</text><text class="soft" x="66" y="138" text-anchor="middle">Donor</text><text class="soft" x="334" y="138" text-anchor="middle">Recipient</text></svg>
           <h3>Testing PICI × ICE co-transfer in <em>S. aureus</em></h3>
           <p>Combined machine-learning-based computational prediction with lifecycle and transfer validation to study how mobile genetic elements cooperate across bacterial genomes.</p>
-          <a class="text-link" href="./research.html#pici">Read the project record <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="./research.html#pici">Read the project record <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
         </article>
         <article class="research-card research-card-dark reveal" data-tilt>
           <div class="research-card-top"><p class="research-number">05 / SYNTHETIC BIOLOGY</p><span class="research-status">iGEM 2025</span></div>
-          <div class="anchor-diagram" aria-hidden="true"><div class="anchor-cell"></div><div class="anchor-line"></div><div class="anchor-surface"></div></div>
+          <svg class="diagram diagram-anchor" data-diagram viewBox="0 0 400 150" role="img" aria-label="B. subtilis fibres carry a tag that locks into its catcher on a surface"><g class="rod"><rect x="24" y="38" width="124" height="54" rx="27"/><path class="nucleoid" d="M52 66c8-12 16 10 25-1s16 11 25 0 12 6 18 1"/></g><path class="fibre" pathLength="1" style="--i:0" d="M146 50c40 -4 50 -24 82 -18s40 -4 72 -4"/><path class="catcher" style="--i:0" d="M350 17h-16a11 11 0 0 0 0 22h16"/><circle class="tag" style="--i:0" cx="334" cy="28" r="5.5"/><path class="fibre" pathLength="1" style="--i:0" d="M300 28h28"/><path class="fibre" pathLength="1" style="--i:1" d="M146 65c40 0 50 0 82 0s40 0 72 0"/><path class="catcher" style="--i:1" d="M350 54h-16a11 11 0 0 0 0 22h16"/><circle class="tag" style="--i:1" cx="334" cy="65" r="5.5"/><path class="fibre" pathLength="1" style="--i:1" d="M300 65h28"/><path class="fibre" pathLength="1" style="--i:2" d="M146 80c40 4 50 24 82 18s40 4 72 4"/><path class="catcher" style="--i:2" d="M350 91h-16a11 11 0 0 0 0 22h16"/><circle class="tag" style="--i:2" cx="334" cy="102" r="5.5"/><path class="fibre" pathLength="1" style="--i:2" d="M300 102h28"/><rect class="surface" x="350" y="10" width="14" height="110" rx="2"/><path class="hatch" d="M350 28l14-12M350 46l14-12M350 64l14-12M350 82l14-12M350 100l14-12M350 118l14-12"/><text class="soft" x="86" y="138" text-anchor="middle"><tspan font-style="italic">B. subtilis</tspan></text><text x="226" y="138" text-anchor="middle">SpyTag · SpyCatcher</text><text class="soft" x="357" y="138" text-anchor="middle">Surface</text></svg>
           <h3>TasAnchor whole-cell immobilization platform</h3>
           <p>Built a modular <em>B. subtilis</em> adhesion scaffold spanning genome editing, SpyTag/SpyCatcher design, protein purification, and material functionalization.</p>
-          <a class="text-link" href="https://2025.igem.wiki/scu-china/">Visit the iGEM project <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="https://2025.igem.wiki/scu-china/">Visit the iGEM project <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
         </article>
       </div>
     </section>
 
     <section class="experience-section" id="experience">
-      <div class="experience-intro reveal"><p class="section-code">EXPERIENCE / 02</p><h2>Where the work<br>has taken me.</h2><p>From microbial genetics to pan-cancer systems biology, with computation and experiments kept in the same loop.</p><a class="text-link" href="./cv.html">See the full CV <span aria-hidden="true">↗</span></a></div>
+      <div class="experience-intro reveal"><p class="section-code">EXPERIENCE / 02</p><h2>Where the work<br>has taken me.</h2><p>From microbial genetics to pan-cancer systems biology, with computation and experiments kept in the same loop.</p><a class="text-link" href="./cv.html">See the full CV <svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a></div>
       <ol class="experience-line">
         <li class="reveal"><time>SEP 2026 — NOW</time><div><span>University of Melbourne</span><h3>Visiting honours student · WEHI</h3><p>Honours-level research at the Walter and Eliza Hall Institute of Medical Research.</p></div></li>
         <li class="reveal"><time>2025 — NOW</time><div><span>Computational oncology</span><h3>Pan-cancer tumor microenvironment atlas</h3><p>Single-cell integration, signaling networks, conserved cellular hubs, and spatial validation.</p></div></li>
@@ -157,12 +167,12 @@
     <section class="portal-section" id="portals">
       <div class="portal-intro reveal"><p class="section-code">CONTINUE / 03</p><h2>Go deeper.</h2><p>Methods, evidence, notes.</p></div>
       <nav class="portal-list reveal" aria-label="Explore the website">
-        <a href="./cv.html"><span class="portal-no">01</span><strong>Academic CV</strong><small>Education · experience · honors</small><i aria-hidden="true">↗</i></a>
-        <a href="./research.html"><span class="portal-no">02</span><strong>Research</strong><small>Projects · methods · questions</small><i aria-hidden="true">↗</i></a>
-        <a href="./outputs.html"><span class="portal-no">03</span><strong>Archive</strong><small>Figures · documents · interactive data</small><i aria-hidden="true">↗</i></a>
-        <a href="./blog.html"><span class="portal-no">04</span><strong>Research Blog</strong><small>Reading · methods · unfinished thoughts</small><i aria-hidden="true">↗</i></a>
-        <a href="./contact.html"><span class="portal-no">05</span><strong>Contact</strong><small>Conversation · collaboration</small><i aria-hidden="true">↗</i></a>
-        <a href="./game.html"><span class="portal-no">06</span><strong>Rogue Cell</strong><small>Play a tiny immune-evasion roguelike</small><i aria-hidden="true">↗</i></a>
+        <a href="./cv.html"><span class="portal-icon"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#cv"/></svg></span><strong>Academic CV</strong><small>Education · experience · honors</small><svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
+        <a href="./research.html"><span class="portal-icon"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#flask"/></svg></span><strong>Research</strong><small>Projects · methods · questions</small><svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
+        <a href="./outputs.html"><span class="portal-icon"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#archive"/></svg></span><strong>Archive</strong><small>Figures · documents · interactive data</small><svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
+        <a href="./blog.html"><span class="portal-icon"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#blog"/></svg></span><strong>Research Blog</strong><small>Reading · methods · unfinished thoughts</small><svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
+        <a href="./contact.html"><span class="portal-icon"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#mail"/></svg></span><strong>Contact</strong><small>Conversation · collaboration</small><svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
+        <a href="./game.html"><span class="portal-icon"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#cell"/></svg></span><strong>Rogue Cell</strong><small>Play a tiny immune-evasion roguelike</small><svg class="icon icon-arrow" aria-hidden="true"><use href="./assets/icons.svg#arrow-out"/></svg></a>
       </nav>
     </section>
   </main>

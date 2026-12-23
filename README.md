@@ -19,6 +19,7 @@ The language switch links between English and Chinese.
 - files/ — original PDFs and downloadable academic files
 - assets/pdf-reader.js and assets/pdfjs/ — self-hosted PDF reader and PDF.js runtime
 - styles.css — shared layout, responsive design, and effects; the `:root` block at the top holds every colour and the type scale, so change them there
+- assets/icons.svg — the line icon set, used as `<svg class="icon"><use href="./assets/icons.svg#name"/></svg>`; keep `pathLength="1"` on every line so it can draw itself
 - assets/share-en.png and assets/share-zh.png — link-preview images
 - app.js — language handling, reveal/count animations, interactive canvas, and card tilt
 - output/playwright/ — browser-validation screenshots (not included in the delivery archive)

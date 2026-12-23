@@ -182,8 +182,10 @@
   window.addEventListener("resize", updateProgress);
 
   const revealEls = Array.from(document.querySelectorAll(".reveal"));
-  revealEls.forEach((el, index) => {
-    el.style.setProperty("--reveal-delay", `${index * 70}ms`);
+  // Stagger only among neighbours, so content low on the page does not arrive late.
+  revealEls.forEach((el) => {
+    const siblings = Array.from(el.parentElement.children).filter((child) => child.classList.contains("reveal"));
+    el.style.setProperty("--reveal-delay", `${Math.min(siblings.indexOf(el), 3) * 70}ms`);
   });
 
   if (revealEls.length > 0) {
@@ -432,17 +434,24 @@
     : { T_NK: "T / NK", B: "B cell", Plasma: "Plasma", MonoMac: "Mono / Mac", DC: "Dendritic", Gran: "Granulocyte / Mast", FibMural: "Fibroblast / Mural", EC: "Endothelial" };
 
   const VERTEX = `
-    attribute vec3 position; attribute vec3 color;
-    uniform vec2 angles; uniform vec2 fit; uniform float size;
+    attribute vec3 position; attribute vec3 color; attribute float group;
+    uniform vec2 angles; uniform vec2 fit; uniform float size; uniform float gather; uniform vec4 emphasis;
     varying vec4 tint;
+    float hash(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 4375.85); }
     void main() {
+      // Cells drift in from a loose shell and settle at their UMAP position.
+      float seed = hash(position);
+      float arrive = smoothstep(0.0, 1.0, clamp(gather * 1.6 - seed * 0.6, 0.0, 1.0));
+      vec3 shell = normalize(vec3(hash(position.yzx), hash(position.zxy), seed) - 0.5) * (0.75 + 0.35 * seed);
+      vec3 cell = mix(shell, position, arrive);
+      float weight = group < 0.5 ? emphasis.x : group < 1.5 ? emphasis.y : group < 2.5 ? emphasis.z : emphasis.w;
       float ca = cos(angles.x), sa = sin(angles.x), ce = cos(angles.y), se = sin(angles.y);
-      vec2 p = vec2(ca * position.x - sa * position.y, sa * position.x + ca * position.y);
-      float depth = p.y * ce - position.z * se;
+      vec2 p = vec2(ca * cell.x - sa * cell.y, sa * cell.x + ca * cell.y);
+      float depth = p.y * ce - cell.z * se;
       float zoom = 1.0 / (1.0 + depth * 0.22);
-      gl_Position = vec4(p.x * fit.x * zoom, ((position.z * ce + p.y * se) * zoom + 0.19) * fit.y, depth * 0.4, 1.0);
-      gl_PointSize = size * zoom;
-      tint = vec4(color, 0.8 - depth * 0.22);
+      gl_Position = vec4(p.x * fit.x * zoom, ((cell.z * ce + p.y * se) * zoom + 0.19) * fit.y, depth * 0.4, 1.0);
+      gl_PointSize = size * zoom * (0.8 + 0.2 * weight);
+      tint = vec4(color, (0.8 - depth * 0.22) * weight * (0.25 + 0.75 * arrive));
     }`;
   const FRAGMENT = `
     precision mediump float; varying vec4 tint;
@@ -464,9 +473,30 @@
     const count = meta.count;
     const positions = new Int16Array(buffer, 0, count * 3);
     const subtypes = new Uint8Array(buffer, count * 6, count);
-    const palette = meta.colors.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)));
+    // One hue per group (styles.css), shifted by lineage, then lightened or darkened a little by subtype.
+    const style = getComputedStyle(document.documentElement);
+    const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    const mix = (from, to, amount) => from.map((value, at) => value + (to[at] - value) * amount);
+    const tones = ["tnk", "myeloid", "blin", "stroma"].map((name) => rgb(style.getPropertyValue(`--group-${name}`).trim()));
+    const LINEAGES = {
+      CD8T: [0], CD4T: [0, "#8fe08a", 0.55], NKILC: [0, "#2b7fb0", 0.45],
+      MonoMac: [1], Gran: [1, "#ffe08a", 0.6], DC: [1, "#a8431f", 0.55],
+      B: [2], Plasma: [2, "#a56be0", 0.6], FibMural: [3], EC: [3, "#ffae8c", 0.55],
+    };
+    const seen = {};
+    const palette = meta.lineage.map((index) => {
+      const name = meta.lineages[index];
+      const [group, shift, amount] = LINEAGES[name];
+      const step = seen[name] = (seen[name] || 0) + 1;
+      const base = shift ? mix(tones[group], rgb(shift), amount) : tones[group];
+      return { group, color: mix(base, step % 2 ? [255, 255, 255] : [7, 17, 15], (step * 5 % 7) * 0.045) };
+    });
     const colors = new Uint8Array(count * 3);
-    subtypes.forEach((subtype, index) => colors.set(palette[subtype], index * 3));
+    const groups = new Uint8Array(count);
+    subtypes.forEach((subtype, index) => {
+      colors.set(palette[subtype].color, index * 3);
+      groups[index] = palette[subtype].group;
+    });
 
     const program = gl.createProgram();
     [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]].forEach(([type, source]) => {
@@ -478,14 +508,14 @@
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("atlas shader");
     gl.useProgram(program);
-    [["position", positions, gl.SHORT], ["color", colors, gl.UNSIGNED_BYTE]].forEach(([name, data, type]) => {
+    [["position", positions, gl.SHORT, 3, true], ["color", colors, gl.UNSIGNED_BYTE, 3, true], ["group", groups, gl.UNSIGNED_BYTE, 1, false]].forEach(([name, data, type, size, normalized]) => {
       const location = gl.getAttribLocation(program, name);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, 3, type, true, 0, 0);
+      gl.vertexAttribPointer(location, size, type, normalized, 0, 0);
     });
-    const uniforms = Object.fromEntries(["angles", "fit", "size"].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniforms = Object.fromEntries(["angles", "fit", "size", "gather", "emphasis"].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -496,7 +526,7 @@
       element.className = "atlas-label";
       element.textContent = names[key] || key;
       container.append(element);
-      return { element, anchor, width: 0, height: 0 };
+      return { element, anchor, group: { T_NK: 0, MonoMac: 1, Gran: 1, DC: 1, B: 2, Plasma: 2 }[key] ?? 3, width: 0, height: 0 };
     });
 
     let azimuth = 0.7;
@@ -508,6 +538,9 @@
     let dragging = null;
     let frame = 0;
     let previous = 0;
+    let gather = reducedMotion ? 1 : 0;
+    let focus = null;
+    const emphasis = [1, 1, 1, 1];
 
     const placeLabels = () => {
       const [ca, sa, ce, se] = [Math.cos(azimuth), Math.sin(azimuth), Math.cos(elevation), Math.sin(elevation)];
@@ -527,6 +560,10 @@
         })
         .forEach((item) => {
           const { label } = item;
+          if (gather < 0.8 || (focus !== null && label.group !== focus)) {
+            label.element.style.opacity = "0";
+            return;
+          }
           const left = Math.min(Math.max(item.left, 4), width - label.width - 4);
           const top = Math.min(Math.max(item.top, 4), height - label.height - 4);
           const overlaps = placed.some((other) =>
@@ -543,6 +580,8 @@
       gl.uniform2f(uniforms.angles, azimuth, elevation);
       gl.uniform2f(uniforms.fit, fit[0], fit[1]);
       gl.uniform1f(uniforms.size, 1.9 * canvas.width / width);
+      gl.uniform1f(uniforms.gather, gather);
+      gl.uniform4fv(uniforms.emphasis, emphasis);
       gl.drawArrays(gl.POINTS, 0, count);
       placeLabels();
     };
@@ -550,7 +589,12 @@
     const spinning = () => !reducedMotion && visible && !document.hidden && !dragging;
     const tick = (time) => {
       if (!spinning()) return;
-      azimuth += Math.min(60, time - previous) * 0.00012;
+      const elapsed = Math.min(60, Math.max(0, time - previous));
+      azimuth += elapsed * 0.00012;
+      if (gather < 1 && !document.querySelector("[data-opening]:not(.is-done)")) gather = Math.min(1, gather + elapsed / 2400);
+      emphasis.forEach((value, index) => {
+        emphasis[index] += ((focus === null || focus === index ? 1 : 0.1) - value) * Math.min(1, elapsed / 140);
+      });
       previous = time;
       draw();
       frame = window.requestAnimationFrame(tick);
@@ -578,8 +622,24 @@
       draw();
     }).observe(container);
 
+    const legend = container.parentElement.querySelector(".atlas-legend");
+    const buttons = Array.from(legend?.querySelectorAll("[data-atlas-group]") || []);
+    const highlight = (group) => {
+      focus = group;
+      buttons.forEach((button) => button.setAttribute("aria-pressed", String(Number(button.dataset.atlasGroup) === group)));
+      if (!reducedMotion) return;
+      emphasis.forEach((_value, index) => { emphasis[index] = group === null || group === index ? 1 : 0.1; });
+      draw();
+    };
+    buttons.forEach((button) => button.addEventListener("click", () => {
+      const group = Number(button.dataset.atlasGroup);
+      highlight(focus === group ? null : group);
+    }));
+    if (legend) legend.hidden = false;
+
     container.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
+      gather = 1;
       dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
       container.setPointerCapture(event.pointerId);
     });
@@ -615,4 +675,23 @@
     start(entry.target).catch(() => entry.target.classList.add("is-unavailable"));
   }), { rootMargin: "400px" });
   containers.forEach((container) => loader.observe(container));
+})();
+
+(() => {
+  // Project diagrams play while on screen; the lineage chart highlights the group under the pointer.
+  const live = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    entry.target.classList.toggle("is-live", entry.isIntersecting);
+  }), { threshold: 0.35 });
+  document.querySelectorAll("[data-diagram]").forEach((diagram) => live.observe(diagram));
+
+  document.querySelectorAll("[data-lineage-chart]").forEach((chart) => {
+    const parts = Array.from(chart.querySelectorAll("[data-group]"));
+    const highlight = (group) => {
+      if (group) chart.dataset.focus = group;
+      else delete chart.dataset.focus;
+      parts.forEach((part) => part.classList.toggle("is-focus", part.dataset.group === group));
+    };
+    chart.addEventListener("pointerover", (event) => highlight(event.target.closest("[data-group]")?.dataset.group));
+    chart.addEventListener("pointerleave", () => highlight());
+  });
 })();

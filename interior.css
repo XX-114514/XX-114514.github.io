@@ -64,7 +64,7 @@
 .interior-page .timeline-item .story { border-color: var(--line-soft); }
 .interior-page .poster-frame { border-radius: 0; box-shadow: none; background: var(--sage); padding: 1.5rem; }
 .interior-page .poster-frame img { border: 0; border-radius: 0; box-shadow: none; }
-.interior-page .poster-copy h3 { font: 400 20.75rem/1.1 var(--font-serif); }
+.interior-page .poster-copy h3 { font: 400 var(--text-3xl)/1.1 var(--font-serif); }
 .interior-page #pan-cancer-umap { --ink-soft: var(--muted-on-dark); --ink-faint: var(--muted-on-dark); background: var(--night); color: var(--ivory); border-top: 1px solid var(--landing-line); }
 .interior-page #pan-cancer-umap .section-head { border-color: var(--landing-line); }
 .interior-page #pan-cancer-umap :is(.card-kicker,.section-note) { color: var(--mint); }

@@ -11,15 +11,21 @@
   --paper-white: #fbfaf6;
   --white: #fff;
   --mint: rgb(var(--mint-rgb));
-  --mint-soft: #b9e8d2;
+  --mint-soft: #cdebdd;
   --mint-dark: #175747;
   --coral: rgb(var(--coral-rgb));
   --gold: #eac47a;
   --sage: #dfe6df;
-  --sand: #f0d9bd;
+  --sand: #f4e6d2;
   --violet: #c48ce0;
   --rose: #d89ea8;
   --focus: #3d9975;
+
+  /* Cell groups, on dark. Checked for colour-blind separation; app.js reads them for the atlas. */
+  --group-tnk: #2fa58c;
+  --group-myeloid: #d08a2e;
+  --group-blin: #5b87d6;
+  --group-stroma: #d0566a;
 
   /* Text and lines on light, then on dark. */
   --ink: var(--night);
@@ -1976,24 +1982,6 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
 .research-card > p:not(.research-number) { max-width: 58ch; color: var(--ink-soft); }
 .research-card .text-link { margin-top: 2rem; }
 
-.signal-diagram { display: flex; min-height: 7rem; align-items: center; margin: 2rem 0 1rem; }
-.signal-diagram span { display: grid; min-width: 4.5rem; min-height: 4.5rem; place-items: center; border: 1px solid var(--night); border-radius: 50%; padding: 0.4rem; font: var(--text-xs)/1 var(--font-mono); }
-.signal-diagram span:nth-of-type(2) { border-color: var(--coral); background: var(--coral); }
-.signal-diagram i { position: relative; flex: 1; height: 1px; background: var(--night); }
-.signal-diagram i::after { content: ""; position: absolute; top: -3px; right: 0; width: 6px; height: 6px; border-top: 1px solid; border-right: 1px solid; transform: rotate(45deg); }
-
-.anchor-diagram { position: relative; min-height: 8rem; margin: 1.5rem 0 0.5rem; overflow: hidden; }
-.anchor-cell { position: absolute; left: 5%; top: 1rem; width: 5rem; height: 5rem; border: 1px solid var(--night); border-radius: 50%; box-shadow: inset 0 0 0 1.2rem rgb(var(--coral-rgb) / 0.28); }
-.anchor-cell::before,
-.anchor-cell::after { content: ""; position: absolute; width: 1.3rem; height: 1.3rem; border: 1px solid var(--night); border-radius: 50%; }
-.anchor-cell::before { top: -1rem; right: -1.7rem; }
-.anchor-cell::after { right: -2.4rem; bottom: -0.2rem; }
-.anchor-line { position: absolute; top: 3.5rem; left: calc(5% + 5rem); right: 25%; height: 1px; background: var(--night); }
-.anchor-line::before,
-.anchor-line::after { content: ""; position: absolute; width: 0.5rem; height: 0.5rem; border: 1px solid; transform: rotate(45deg); }
-.anchor-line::before { left: 30%; top: -0.3rem; }
-.anchor-line::after { right: 25%; top: -0.3rem; }
-.anchor-surface { position: absolute; top: 0.5rem; right: 8%; width: 1.1rem; height: 6rem; border: 1px solid var(--night); background: repeating-linear-gradient(0deg, transparent 0 8px, rgb(var(--night-rgb) / 0.2) 8px 9px); }
 
 .portal-section { display: grid; grid-template-columns: 0.65fr 1.35fr; gap: 7vw; padding: 6.5rem 6vw; background: var(--night); color: var(--ivory); }
 .portal-intro { position: sticky; top: 3rem; align-self: start; }
@@ -2003,8 +1991,6 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
 .portal-list { display: grid; border-top: 1px solid var(--landing-line); }
 .portal-list a { display: grid; grid-template-columns: 3rem minmax(140px, 0.8fr) minmax(170px, 1fr) auto; gap: 1rem; align-items: center; min-height: 5rem; border-bottom: 1px solid var(--landing-line); color: var(--ivory); text-decoration: none; transition: color 160ms ease, padding 160ms ease, background 160ms ease; }
 .portal-list a:hover { padding-inline: 1rem; background: var(--mint); color: var(--night); }
-.portal-no { color: var(--mint); font: var(--text-xs)/1 var(--font-mono); }
-.portal-list a:hover .portal-no { color: var(--night); }
 .portal-list strong { font-family: var(--font-serif); font-size: var(--heading-md); font-weight: 400; }
 .portal-list small { color: rgb(var(--ivory-rgb) / 0.7); font-size: var(--text-xs); text-transform: uppercase; }
 .portal-list a:hover small { color: rgb(var(--night-rgb) / 0.66); }
@@ -2098,7 +2084,6 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
   .research-card { min-height: 460px; }
   .research-copy h3,
   .research-card h3 { font-size: var(--text-3xl); }
-  .signal-diagram span { min-width: 3.8rem; min-height: 3.8rem; font-size: var(--text-xs); }
   .portal-section { gap: 3rem; }
   .portal-list a { grid-template-columns: 2rem 1fr auto; min-height: 5.8rem; }
   .portal-list small { display: none; }
@@ -2180,107 +2165,7 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
   scroll-margin-top: 7rem;
 }
 
-.emt-diagram {
-  display: grid;
-  min-height: 8rem;
-  grid-template-columns: 4.4rem minmax(3.5rem, 1fr) 4.4rem minmax(3.5rem, 1fr) 4.4rem;
-  align-items: center;
-  margin: 1.5rem 0 0.5rem;
-}
 
-.emt-node {
-  display: grid;
-  width: 4.4rem;
-  height: 4.4rem;
-  place-content: center;
-  border: 1px solid var(--night);
-  border-radius: 50%;
-  text-align: center;
-}
-
-.emt-node span {
-  font: 600 var(--text-xs)/1 var(--font-mono);
-}
-
-.emt-node small {
-  margin-top: 0.3rem;
-  color: rgb(var(--night-rgb) / 0.7);
-  font: var(--text-xs)/1 var(--font-mono);
-  text-transform: uppercase;
-}
-
-.emt-node-off {
-  border-style: dashed;
-  opacity: 0.65;
-}
-
-.emt-node-hot {
-  border-color: var(--coral);
-  background: var(--coral);
-  box-shadow: 0 0 0 0.65rem rgb(var(--coral-rgb) / 0.15);
-}
-
-.emt-node-hot small {
-  color: rgb(var(--night-rgb) / 0.72);
-}
-
-.emt-path {
-  position: relative;
-  height: 1px;
-  background: var(--night);
-}
-
-.emt-path::after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  right: 0;
-  width: 6px;
-  height: 6px;
-  border-top: 1px solid var(--night);
-  border-right: 1px solid var(--night);
-  transform: rotate(45deg);
-}
-
-.emt-path i {
-  position: absolute;
-  top: -0.28rem;
-  right: 45%;
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 1px solid var(--night);
-  background: var(--sand);
-  transform: rotate(45deg);
-}
-
-.emt-path small {
-  position: absolute;
-  top: 0.75rem;
-  left: 50%;
-  width: max-content;
-  max-width: 9rem;
-  transform: translateX(-50%);
-  color: rgb(var(--night-rgb) / 0.7);
-  font: var(--text-xs)/1.25 var(--font-mono);
-  text-align: center;
-  text-transform: uppercase;
-}
-
-@media (max-width: 640px) {
-  .emt-diagram {
-    grid-template-columns: 3.8rem minmax(2rem, 1fr) 3.8rem minmax(2rem, 1fr) 3.8rem;
-  }
-
-  .emt-node {
-    width: 3.8rem;
-    height: 3.8rem;
-  }
-
-  .emt-path small {
-    max-width: 5rem;
-    font-size: var(--text-xs);
-  }
-}
 
 
 /* 2026 homepage refresh: evidence-led portfolio */
@@ -2419,54 +2304,6 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
   color: rgb(var(--ivory-rgb) / 0.62);
 }
 
-.research-card-dark .anchor-cell,
-.research-card-dark .anchor-cell::before,
-.research-card-dark .anchor-cell::after,
-.research-card-dark .anchor-surface {
-  border-color: rgb(var(--ivory-rgb) / 0.72);
-}
-
-.research-card-dark .anchor-line {
-  background: rgb(var(--ivory-rgb) / 0.72);
-}
-
-.transfer-diagram {
-  display: grid;
-  min-height: 8rem;
-  grid-template-columns: 4.6rem 1fr 2rem 1fr 4.6rem;
-  align-items: center;
-  margin: 1.4rem 0 0.5rem;
-}
-
-.transfer-diagram span {
-  display: grid;
-  width: 4.6rem;
-  height: 4.6rem;
-  place-items: center;
-  border: 1px solid var(--night);
-  border-radius: 50%;
-  font: 650 var(--text-xs)/1 var(--font-mono);
-}
-
-.transfer-diagram span:last-child {
-  border-color: var(--coral);
-  background: var(--coral);
-}
-
-.transfer-diagram i {
-  height: 1px;
-  background: var(--night);
-  transform-origin: center;
-  animation: transfer-pulse 2.6s ease-in-out infinite;
-}
-
-.transfer-diagram b {
-  display: grid;
-  place-items: center;
-  font-family: var(--font-serif);
-  font-size: var(--text-xl);
-  font-weight: 400;
-}
 
 .experience-intro h2 {
   margin: 1rem 0 1.5rem;
@@ -2537,6 +2374,7 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
   left: 10.1rem;
   width: 1px;
   background: rgb(var(--night-rgb) / 0.25);
+  transform-origin: top;
 }
 
 .experience-line li:last-child::after {
@@ -2614,10 +2452,6 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
   100% { left: 120%; }
 }
 
-@keyframes transfer-pulse {
-  0%, 100% { opacity: 0.35; transform: scaleX(0.7); }
-  50% { opacity: 1; transform: scaleX(1); }
-}
 
 @media (max-width: 920px) {
   .experience-section {
@@ -2675,14 +2509,7 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
     padding-left: 0;
   }
 
-  .transfer-diagram {
-    grid-template-columns: 3.8rem 1fr 1.6rem 1fr 3.8rem;
-  }
 
-  .transfer-diagram span {
-    width: 3.8rem;
-    height: 3.8rem;
-  }
 }
 
 @media (hover: none), (pointer: coarse) {
@@ -2697,8 +2524,7 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
 
 @media (prefers-reduced-motion: reduce) {
 
-  .hero-data::before,
-  .transfer-diagram i {
+  .hero-data::before {
     animation: none;
   }
 
@@ -2840,13 +2666,6 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
 
 /* Cell counts by lineage, in the colours of the atlas. */
 .lineage-visual { display: flex; align-items: center; padding: clamp(1.4rem, 3vw, 3rem); }
-.lineage-chart { width: 100%; }
-.lineage-chart h4 { margin: 0 0 1.4rem; color: var(--ivory); font: 400 var(--text-xl)/1.2 var(--font-serif); }
-.lineage-chart ul { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
-.lineage-chart li { display: grid; grid-template-columns: 10.5rem 1fr 4.6rem; gap: 0.9rem; align-items: center; color: rgb(var(--ivory-rgb) / 0.82); font-size: var(--text-sm); }
-.lineage-chart i { width: calc(var(--share) * 100%); height: 0.85rem; background: var(--tone); }
-.lineage-chart b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
-.lineage-chart p { margin: 1.4rem 0 0; color: rgb(var(--ivory-rgb) / 0.7); font-size: var(--text-sm); }
 
 @media (max-width: 920px) {
   .landing-hero-inner { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: 6rem 1.4rem 2rem; }
@@ -2859,7 +2678,6 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
   .hero-atlas { min-height: 0; }
   .hero-atlas .atlas-preview { flex: none; height: 340px; }
   .hero-data { grid-template-columns: repeat(2, 1fr); }
-  .lineage-chart li { grid-template-columns: 7.6rem 1fr 4.2rem; gap: 0.6rem; }
 }
 
 /* Collapsible navigation, enabled by app.js. */
@@ -2876,3 +2694,149 @@ body.game-page .field-card p { color: rgb(var(--ivory-rgb) / 0.72); }
 .experience-intro .text-link { margin-top: 1.6rem; }
 .experience-line li:last-child { padding-bottom: 0; }
 .research-copy .text-link { margin-top: 1.4rem; }
+
+/* Icons: one line set in assets/icons.svg. Every line has pathLength 1, so a dash offset draws it. */
+.icon { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.icon-arrow { transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+a:hover > .icon-arrow,
+button:hover > .icon-arrow { transform: translate(2px, -2px); }
+.landing-btn-primary:hover > .icon-arrow { transform: translateY(3px); }
+.document-back:hover > .icon-arrow,
+.nmf-back:hover > .icon-arrow { transform: translateX(-3px); }
+.card-icon { display: block; stroke-width: 1.15; width: 2.6rem; height: 2.6rem; margin-bottom: 1.1rem; color: var(--mint-dark); }
+.portal-icon { display: grid; width: 2rem; color: var(--mint); }
+.portal-icon .icon { stroke-width: 1.2; width: 2.1rem; height: 2.1rem; }
+.portal-list a > .icon-arrow { width: 1.4rem; height: 1.4rem; }
+.portal-list a:hover .portal-icon { color: var(--night); }
+
+/* Cells by lineage: a composition strip, then one bar per lineage, coloured by group. */
+[data-group="tnk"] { --tone: var(--group-tnk); }
+[data-group="myeloid"] { --tone: var(--group-myeloid); }
+[data-group="blin"] { --tone: var(--group-blin); }
+[data-group="stroma"] { --tone: var(--group-stroma); }
+.lineage-chart { width: 100%; }
+.lineage-chart h4 { margin: 0; color: var(--ivory); font: 400 var(--text-2xl)/1.2 var(--font-serif); }
+.lineage-chart p { margin: 1.3rem 0 0; color: rgb(var(--ivory-rgb) / 0.7); font-size: var(--text-sm); }
+.lineage-chart .lineage-sub { margin: 0.35rem 0 1.4rem; }
+.lineage-strip { display: flex; gap: 2px; height: 0.9rem; margin-bottom: 1.4rem; }
+.lineage-strip i { flex: var(--n) 1 0; background: var(--tone); transition: opacity 200ms ease; }
+.lineage-strip i:first-child { border-radius: 4px 0 0 4px; }
+.lineage-strip i:last-child { border-radius: 0 4px 4px 0; }
+.lineage-group { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.8rem; border-top: 1px solid rgb(var(--ivory-rgb) / 0.13); padding: 0.75rem 0; transition: opacity 200ms ease; }
+.lineage-group h5 { margin: 0; color: var(--ivory); font: 500 var(--text-sm)/1.5 var(--font-sans); }
+.lineage-group h5 span::before { content: ""; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.45rem; border-radius: 2px; background: var(--tone); }
+.lineage-group h5 b { display: block; font: 400 var(--text-xl)/1.3 var(--font-serif); }
+.lineage-group ul { display: grid; gap: 0.35rem; align-content: center; margin: 0; padding: 0; list-style: none; }
+.lineage-group li { display: grid; grid-template-columns: 10.2rem minmax(0, 1fr) 3.9rem 2.7rem; gap: 0.6rem; align-items: center; color: rgb(var(--ivory-rgb) / 0.84); font-size: var(--text-sm); line-height: 1.5; }
+.lineage-group li i { width: calc(var(--share) * 100%); height: 0.5rem; border-radius: 0 4px 4px 0; background: var(--tone); transform-origin: left; }
+.lineage-group li b,
+.lineage-group li small { font-size: inherit; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.lineage-group li small { color: rgb(var(--ivory-rgb) / 0.64); font-weight: 400; }
+.lineage-chart[data-focus] [data-group]:not(.is-focus) { opacity: 0.28; }
+
+/* Lineage buttons under the hero atlas: legend and highlight in one. */
+.atlas-legend { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.atlas-legend[hidden] { display: none; }
+.atlas-legend button { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2rem; border: 1px solid rgb(var(--ivory-rgb) / 0.2); border-radius: 999px; padding: 0 0.8rem; background: none; color: rgb(var(--ivory-rgb) / 0.84); font: 400 var(--text-xs)/1 var(--font-sans); cursor: pointer; transition: border-color 200ms ease, background 200ms ease; }
+.atlas-legend button::before { content: ""; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--tone); }
+.atlas-legend button:hover,
+.atlas-legend button[aria-pressed="true"] { border-color: var(--tone); background: rgb(var(--ivory-rgb) / 0.08); color: var(--ivory); }
+
+/* Project diagrams. The still drawing is complete; motion runs only while a card is on screen. */
+.diagram { --line: var(--night); --soft: var(--ink-soft); --fill: rgb(var(--night-rgb) / 0.06); --a: var(--mint-dark); --b: var(--coral); display: block; width: 100%; max-width: 480px; margin: 1.8rem 0 1.4rem; overflow: visible; fill: none; stroke: var(--line); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.research-card-dark .diagram { --line: rgb(var(--ivory-rgb) / 0.85); --soft: rgb(var(--ivory-rgb) / 0.7); --fill: rgb(var(--ivory-rgb) / 0.07); --a: var(--mint); }
+.diagram text { fill: var(--line); stroke: none; font: 500 14.5px var(--font-sans); }
+.diagram text.soft { fill: var(--soft); font-weight: 400; }
+.diagram :is(circle, rect, path, g) { transform-box: fill-box; transform-origin: center; }
+.diagram .wire,
+.diagram .fibre { stroke-dasharray: 1; }
+
+.diagram-degrade .ghost { stroke-dasharray: 3 5; opacity: 0.6; }
+.diagram-degrade .protein { fill: var(--a); stroke: none; opacity: 0.2; }
+.diagram-degrade .fragment { fill: var(--a); stroke: none; }
+.diagram-degrade .degrader circle { fill: var(--b); stroke: none; }
+.diagram-degrade .degrader path { stroke: var(--b); stroke-width: 2.4; }
+.diagram-degrade .mutant circle { fill: var(--paper-white); }
+.diagram-degrade .mutant .badge { fill: var(--b); stroke: none; }
+.diagram-degrade .strike { stroke-width: 1.6; }
+
+.diagram-relapse .cell circle { fill: var(--a); stroke: none; }
+.diagram-relapse .cell .nucleus { fill: rgb(var(--ivory-rgb) / 0.7); }
+.diagram-relapse .off circle { fill: none; stroke: var(--line); stroke-dasharray: 2.5 3; }
+.diagram-relapse .off .nucleus { stroke: none; fill: rgb(var(--night-rgb) / 0.3); }
+.diagram-relapse .back circle { fill: var(--b); }
+.diagram-relapse .band { fill: rgb(var(--coral-rgb) / 0.24); stroke: none; transform-origin: left; }
+
+.diagram-transfer .membrane { fill: rgb(255 255 255 / 0.45); }
+.diagram-transfer .genome { opacity: 0.45; }
+.diagram-transfer .bridge { opacity: 0.4; stroke-dasharray: 2 6; }
+.diagram-transfer .pici-dna { stroke: var(--a); stroke-width: 6; }
+.diagram-transfer .ice-dna { stroke: var(--b); stroke-width: 6; }
+
+.diagram-anchor .rod rect { fill: var(--fill); }
+.diagram-anchor .nucleoid,
+.diagram-anchor .fibre { stroke: var(--a); }
+.diagram-anchor .catcher { stroke: var(--b); stroke-width: 2.6; }
+.diagram-anchor .tag { fill: var(--a); stroke: none; }
+.diagram-anchor .surface { fill: var(--fill); }
+.diagram-anchor .hatch { opacity: 0.4; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-body.js .lineage-strip { clip-path: inset(0 100% 0 0); transition: clip-path 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms; }
+  .landing-body.js .is-visible .lineage-strip { clip-path: inset(0); }
+  .landing-body.js .lineage-group li i { transform: scaleX(0); transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 60ms + 300ms); }
+  .landing-body.js .is-visible .lineage-group li i { transform: none; }
+
+  .landing-body.js .experience-line li::after { transform: scaleY(0); transition: transform 900ms ease 350ms; }
+  .landing-body.js .experience-line li.is-visible::after { transform: none; }
+
+  /* Lines draw themselves once when a card arrives, and again on hover. */
+  .is-visible .card-icon,
+  .portal-list.is-visible .portal-icon .icon { stroke-dasharray: 1; animation: draw-line 1300ms ease both; }
+  .portal-list a:hover .portal-icon .icon,
+  :is(.project-card, .resource-card, .card):hover > .card-icon { stroke-dasharray: 1; animation: draw-line-again 900ms ease both; }
+
+  .diagram.is-live :is(.wire, .fibre) { animation: draw-line 900ms ease calc(var(--i, 0) * 180ms + 200ms) both; }
+  .diagram-degrade.is-live .protein { animation: degrade 5s ease 3 both; }
+  .diagram-degrade.is-live .fragment { animation: scatter 5s ease calc(var(--i) * 40ms) 3 both; }
+  .diagram-degrade.is-live .degrader { animation: dock 5s ease 3 both; }
+  .diagram-degrade.is-live .mutant { animation: pop 600ms ease 1s both; }
+  .diagram-relapse.is-live .cell { animation: pop 500ms cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i) * 90ms) both; }
+  .diagram-relapse.is-live .off { animation-delay: calc(var(--i) * 90ms + 900ms); }
+  .diagram-relapse.is-live .back { animation-delay: calc(var(--i) * 130ms + 1900ms); }
+  .diagram-relapse.is-live .wire,
+  .diagram-relapse.is-live .tip { animation: draw-line 600ms ease 500ms both; }
+  .diagram-relapse.is-live .tip { animation-name: appear; animation-delay: 950ms; }
+  .diagram-relapse.is-live .wire.late { animation-delay: 1400ms; }
+  .diagram-relapse.is-live .tip.late { animation-delay: 1850ms; }
+  .diagram-relapse.is-live .band { animation: grow 1500ms ease 1100ms both; }
+  .diagram-relapse.is-live .band-text { animation: appear 600ms ease 2300ms both; }
+  .diagram-transfer.is-live .traveller { animation: travel 4.5s cubic-bezier(0.6, 0, 0.3, 1) calc(var(--i, 0) * 220ms) 3 both; }
+  .diagram-transfer.is-live .landed { animation: land 4.5s ease 3 both; }
+  .diagram-transfer.is-live .bridge { animation: flow 1.5s linear 9; }
+  .diagram-anchor.is-live .rod { animation: sway 4s ease-in-out 3; }
+  .diagram-anchor.is-live .tag { animation: pop 450ms ease calc(var(--i) * 180ms + 950ms) both; }
+  .diagram-anchor.is-live .catcher { animation: lock 1.4s ease calc(var(--i) * 180ms + 1100ms) both; }
+}
+
+@keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes draw-line-again { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes degrade { 0%, 30% { opacity: 1; transform: none; } 38% { transform: scale(1.06); } 58%, 100% { opacity: 0.2; transform: none; } }
+@keyframes scatter { 0%, 34% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); } 62%, 100% { opacity: 1; transform: none; } }
+@keyframes dock { 0% { opacity: 0; transform: translate(34px, -16px); } 24%, 100% { opacity: 1; transform: none; } }
+@keyframes travel { 0% { opacity: 0; transform: translateX(-72px); } 15% { opacity: 1; } 55% { opacity: 1; transform: translateX(72px); } 64%, 80% { opacity: 0; transform: translateX(72px); } 81% { opacity: 0; transform: none; } 100% { opacity: 1; transform: none; } }
+@keyframes land { 0%, 52% { opacity: 0; } 66%, 100% { opacity: 1; } }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+@keyframes sway { 50% { transform: translateY(-3px) rotate(-1.2deg); } }
+@keyframes lock { 0% { stroke-width: 2.6; } 40% { stroke-width: 5; } 100% { stroke-width: 2.6; } }
+
+@media (max-width: 640px) {
+  .lineage-group { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .lineage-group h5 { display: flex; justify-content: space-between; align-items: baseline; }
+  .lineage-group li { grid-template-columns: 8.2rem minmax(0, 1fr) 3.9rem; }
+  .lineage-group li small { display: none; }
+  .atlas-legend button { min-height: 2.5rem; }
+}

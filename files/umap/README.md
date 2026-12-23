@@ -30,6 +30,6 @@ Subtype names are the released annotation names, unchanged. Names containing `Un
 - `umap3d_final_annotation_interactive.html`: the interactive figure, with its local Plotly library in `umap3d_final_annotation_interactive_files/`.
 - `umap-interactive.html`, `umap-interactive.js`: the wrapper used by the website.
 - `atlas_points.csv`: columns `umap_1`, `umap_2`, `umap_3`, `major_type`, `subtype`.
-- `atlas_points.bin`, `atlas_points.json`: the same 32,000 points packed for the homepage preview, with the figure colours.
+- `atlas_points.bin`, `atlas_points.json`: the same 32,000 points packed for the homepage preview, with the figure colours and the major type of each subtype. The homepage colours points by four groups (T/NK, myeloid, B lineage, stroma) instead of the figure colours.
 
 No cell, sample or patient identifiers are included.
